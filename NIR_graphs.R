@@ -132,8 +132,8 @@ get_new_nir<-function() {
 
 
 #here, we want to use the new inventory data
-new_nir<-get_new_nir()
-save(new_nir,file = "data/nir_data.Rdata")
+#new_nir<-get_new_nir()
+#save(new_nir,file = "data/nir_data.Rdata")
 
 load(file = "data/nir_data.Rdata")
 
@@ -212,7 +212,7 @@ get_gdp_data<-function(){
 }
 
 
-get_gdp_data()
+#get_gdp_data()
 load(file = "data/gdp_data.Rdata")
 
 
@@ -278,7 +278,10 @@ NIR_natl<-NIR_natl %>% mutate(
 )%>%group_by(sector,year,prov)%>%
   summarize(prov_pop=first(prov_pop),
             GHGs=sum(GHGs),
-            per_cap=GHGs/prov_pop)
+            per_cap=GHGs/prov_pop)%>%
+  group_by(year)%>%
+  mutate(natl_total=sum(GHGs,na.rm = T))%>% ungroup()%>%
+      mutate(share=round(GHGs/natl_total*100,1))
 
 #save(NIR_natl,file = "data/nir_natl.Rdata")
 
@@ -345,12 +348,12 @@ ggplot(totals%>% filter(prov%in% c("BC","AB","ON","QC","Canada")))+
     axis.title.y = element_text(size = 16,face = "bold", colour="black"),
   )+
   labs(x=NULL,y="Indexed value (1990=100)",
-       title="1990-2022 indexed provincial GHG emissions, GDP, population, and GHG emissions per unit GDP and per capita",
+       title="1990-2023 indexed provincial GHG emissions, GDP, population, and GHG emissions per unit GDP and per capita",
        #subtitle="Excluding Electricity",
-       caption="Sources: Canada's National Inventory Report (2024), and Tables 17-10-0005-01 and 36-10-0402-02 (chained $2017) via Statistics Canada. Graph by @andrew_leach.",
+       caption="Sources: Canada's National Inventory Report (2025), and Tables 17-10-0005-01 and 36-10-0402-02 (chained $2017) via Statistics Canada. Graph by @andrew_leach.",
        NULL
   )
-ggsave("images/index_ghgs.png",width=15,height=8,bg="white",dpi=300)
+ggsave("images/index_ghgs.png",width=14,height=6.5,bg="white",dpi=300)
 
 
 
@@ -794,8 +797,8 @@ proj_data<-proj_data %>%#filter(prov!="TERR")%>%
 proj_data
 }
 
-proj_data<-build_proj_data()
-save(proj_data,file = "data/proj_data.Rdata")
+#proj_data<-build_proj_data()
+#save(proj_data,file = "data/proj_data.Rdata")
 load(file = "data/proj_data.Rdata")
 
 
@@ -855,7 +858,7 @@ prov_plot<-
   geom_area(data=filter(proj_data,emissions>0 & scenario%in% c(inventory,project_case) & prov !="Canada" & year<=nir_year),
             aes(year,emissions,fill=sector),color="black",position = "stack",size=0.5,alpha=.8)+
   facet_wrap( ~ prov,nrow = 1)+
-  scale_x_continuous(breaks=pretty_breaks())+
+  scale_x_continuous(breaks=pretty_breaks(n=7))+
   scale_fill_manual("",values=plot_palette)+
   scale_colour_manual("",values="black",guide = "legend")+
   proj_graph()+
@@ -867,8 +870,10 @@ ggsave(filename = "images/inventory_prov_plain.png",plot = prov_plot, dpi = 300,
 
 
 prov_plot+
-  scale_fill_grey("",start = 1, end = 0)
+  scale_fill_grey("",start = 1, end = 0)+
+  labs(caption = "")
 ggsave(filename = "images/inventory_prov_bw.png", dpi = 300,width=14, height=7,bg="white")
+ggsave(filename = "images/inventory_prov_bw.jpg", dpi = 1000,width=14, height=7,bg="white")
 
 prov_plot+
   proj_labs(subtitle = inv_subtitle,title="Canadian GHG Emissions by Province and Sector")
@@ -964,7 +969,7 @@ sector_plot<-
   geom_area(data=filter(proj_data,emissions>0 & scenario%in% c(inventory,project_case) & prov !="Canada" & year<=nir_year),
             aes(year,emissions,fill=prov),color="black",position = "stack",size=0.5,alpha=.8)+
   facet_wrap( ~ sector,nrow = 1)+
-  scale_x_continuous(breaks=pretty_breaks())+
+  scale_x_continuous(breaks=pretty_breaks(n=8))+
   scale_fill_manual("",values=plot_palette)+
   #scale_fill_gdocs("")+
   
@@ -978,8 +983,10 @@ ggsave(filename = "images/inventory_sector_plain.png",plot = sector_plot, dpi = 
 
 
 sector_plot+
-  scale_fill_brewer("",palette = "Greys")
+  scale_fill_brewer("",palette = "Greys")+
+  labs(caption = "")
 ggsave(filename = "images/inventory_sector_bw.png", dpi = 300,width=14, height=7,bg="white")
+ggsave(filename = "images/inventory_sector_bw.jpg", dpi = 1000,width=14, height=7,bg="white")
 
 
 sector_plot+

@@ -15,18 +15,20 @@ library(tidyverse)
 
 options(scipen=999)
 
+download.file("https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmonitor%2Fcanada-s-official-greenhouse-gas-inventory%2FC-Tables-Electricity-Canada-Provinces-Territories%2FEN_Annex13_Electricity_Intensity.xlsx",file_path,mode="wb")
+
+
 get_data<-function() {
   file_path<-"nir_electricity.xlsx"
-  #download.file("https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmonitor%2Fcanada-s-official-greenhouse-gas-inventory%2FC-Tables-Electricity-Canada-Provinces-Territories%2FEN_Annex13_Electricity_Intensity.xlsx",file_path,mode="wb")
   #get the listing of sheets
   # Get sheet names from the Excel file
   sheet_names <- excel_sheets(file_path)
   # Select sheets from the 3rd sheet to the second-last sheet
-  sheet_names <- sheet_names[3:(length(sheet_names) - 1)]  
+  sheet_names <- sheet_names[4:(length(sheet_names) - 1)]  
   prov_list<-list()
   index_val<-1
   for(target_sheet in sheet_names){
-  #target_sheet<-sheet_names[3]
+  #target_sheet<-sheet_names[1]
   print(target_sheet)
   prov<-read_excel(file_path,target_sheet,range = "B1",col_names = FALSE)%>%
     rename(province=1)%>%
@@ -34,10 +36,10 @@ get_data<-function() {
            province=gsub("Electricity Generation and GHG Emission Details for ","",province))%>%
     as.character()
   print(prov)
-  col_names<-read_excel(file_path,target_sheet,range = "B3:V3",col_names = FALSE)
+  col_names<-read_excel(file_path,target_sheet,range = "B3:N3",col_names = FALSE)
   col_names[1]<-"fuel"
   col_names<-gsub("a","",col_names)
-  elec_data<-read_excel(file_path,target_sheet,range = "B6:V11",col_names = FALSE,
+  elec_data<-read_excel(file_path,target_sheet,range = "B6:N11",col_names = FALSE,
                         na = c("N/A", "n/a","x","**"))
   names(elec_data)<-as.character(col_names)
   
@@ -55,7 +57,7 @@ get_data<-function() {
     pivot_longer(-c(fuel,prov),names_to = "year",values_to = "ghg")%>%
     mutate(year=as.numeric(year))
   
-  gen_data<-read_excel(file_path,target_sheet,range = "B15:V23",col_names = FALSE,
+    gen_data<-read_excel(file_path,target_sheet,range = "B15:N23",col_names = FALSE,
                        na = c("N/A", "n/a","x","**"))
   names(gen_data)<-as.character(col_names)
   gen_data <-gen_data %>% 
@@ -81,7 +83,18 @@ get_data<-function() {
     summarize(gen=sum(gen,na.rm = T),.groups = "drop")
   
     elec_data<-elec_data %>% full_join(gen_data)%>% #only joining emissions associated with 
-    mutate(ei=ghg/gen)
+    mutate(ei_calc=ghg/gen)
+    
+    ei_data<-read_excel(file_path,target_sheet,range = "B30:N30",col_names = FALSE,
+                         na = c("N/A", "n/a","x","**"))
+      names(ei_data)<-as.character(col_names)
+    ei_data<-ei_data%>%
+      mutate(prov= prov)%>%
+      pivot_longer(-c(fuel,prov),names_to = "year",values_to = "ei_inv")%>%
+      mutate(year=as.numeric(year))
+    
+    elec_data<-elec_data %>% full_join(ei_data%>%select(year,ei_inv))
+    
   
   
   
@@ -92,11 +105,10 @@ get_data<-function() {
   
   
   
-  prov_data<-bind_rows(prov_list)
-  prov_data
+  bind_rows(prov_list)
 }
 
-all_provs_data<-get_data()
+#all_provs_data<-get_data()
 #save(all_provs_data,file = "prov_elec.Rdata")
 
 load(file = "prov_elec.Rdata")
@@ -146,15 +158,15 @@ scale_fac<-150
 
 library(ggpattern)
 elec_provs<-
-ggplot(prov_data %>% filter(year==2022,!prov%in%c("Canada"),!fuel%in%c("Combustion","Overall Total","Other Generation"))%>%
+ggplot(prov_data %>% filter(year==2023,!prov%in%c("Canada"),!fuel%in%c("Combustion","Overall Total","Other Generation"))%>%
          mutate(prov=factor(prov,levels=c("Canada" ,"BC","AB" ,"SK","MB", "ON","QC","NL","NB","NS","PE","TERR"))))+
   #geom_col(aes(prov,ghg,group=fuel,fill=fuel),position = "stack")+
   
   geom_col(aes(prov,gen/1000,group=fuel,fill=fuel),position = "stack",colour="black",size=.2,width = .8)+
   #geom_line(data=prov_data %>% filter(year==2020,prov!="Canada",fuel=="Overall Total"),
   #          aes(prov,ghg/1000*5,group=year,color="GHG Emissions (right axis)"),size=1.25)+
-  geom_point(data=ci_data %>% filter(year==2022,!prov%in%c("Canada"),),
-             aes(prov,ci*scale_fac,group=year,color="2022 Emissions Intensity (right axis)"),size=3,
+  geom_point(data=ci_data %>% filter(year==2023,!prov%in%c("Canada"),),
+             aes(prov,ci*scale_fac,group=year,color="2023 Emissions Intensity (right axis)"),size=3,
              shape=21, stroke=2, fill="white")+
   geom_point(data=ci_data %>% filter(year==1990,!prov%in%c("Canada")),
              aes(prov,ci*scale_fac,group=year,color="1990 Emissions Intensity (right axis)"),size=3,
@@ -212,7 +224,7 @@ ggplot(prov_data %>% filter(year==2022,!prov%in%c("Canada"),!fuel%in%c("Combusti
 elec_provs+
   scale_fill_manual("",values=c(colors_ua10()[4],colors_ua10()[1],viridis(10,option="cividis",direction = 1,alpha = .5)[9],"grey20","grey40",viridis(10,option="cividis",direction = 1,alpha = .5)[7]))+
   labs(
-    caption="Data via Environment and Climate Change Canada 2024 National Inventory Report, graph by @andrew_leach.",
+    caption="Data via Environment and Climate Change Canada 2025 National Inventory Report, graph by @andrew_leach.",
     NULL
   )
 ggsave("images/all_prov_elec_col_caption.png",width = 10,height=7,dpi=300,bg="white")
@@ -259,16 +271,89 @@ prov_data <- prov_data %>%
 
 prov_data<-prov_data %>% group_by(prov,year)%>%mutate(ci=sum(ghg)/sum(gen))
 
-ci_data<-prov_data %>% group_by(prov,year)%>%summarize(ci=sum(ghg)/sum(gen))
+ci_reg<-prov_data %>%
+  ungroup()%>%
+  mutate(code=as_factor(prov),
+  #code=fct_collapse(code,
+  #                  "TERR" = c("NT", "NU","YT","NT & NU"),
+  #                  "ATL" = c("NL", "NB","NS","PE"))
+  )%>%
+  group_by(code,year)%>%summarize(ci=sum(ghg)/sum(gen))
+
+ggplot(ci_reg%>%filter(year%in%c(1990,2005,2010,2015,2020,2023))%>%
+         mutate(year=as_factor(year)))+
+  geom_col(aes(year,ci))+
+  facet_grid(cols=vars(code))+
+  theme_irpp()+
+  theme(axis.text.x = element_text(margin = margin(t = 2),angle=90),
+        plot.margin = margin(t = 1, r = 1, b = 1, l = 1),
+        legend.text = element_text(size = 12),
+        strip.text = element_text(size = 13))+
+  labs(y=expression('Electricity Emissions Intensity  '*'(tCO'[2]*'e/MWh)'),
+       x="")
+
+ggsave("images/prov_elec_ci.png",width = 9.5,height=4,dpi=300,bg="white")
+
+
+
+
+ggplot(prov_data%>%filter(year%in%c(1990,2005,2010,2015,2020,2023),
+                          fuel!="Overall Total",
+                          fuel!="Combustion",
+                          )%>%
+         mutate(year=as_factor(year)))+
+  geom_col(aes(year,gen/1000,fill=fuel),position = "stack",colour="black",linewidth=0.1)+
+  facet_grid(cols=vars(prov))+
+  scale_fill_manual("",values=c(colors_ua10()[4],colors_ua10()[1],viridis(7,option="cividis",direction = 1,alpha = .75)[7],"grey20","lightblue",viridis(10,option="cividis",direction = 1,alpha = .5)[7],
+                                "darkred"))+
+  guides(fill=guide_legend(nrow = 1))+
+  theme_irpp(base_size = 12)+
+  theme(axis.text.x = element_text(margin = margin(t = 2),angle=90),
+        plot.margin = margin(t = 1, r = 1, b = 1, l = 1),
+        legend.text = element_text(size = 12),
+        strip.text = element_text(size = 13))+
+  labs(y='Electricity Generation (TWh)',
+       x="")
+
+ggsave("images/prov_elec_gen_new.png",width = 9.5,height=4,dpi=300,bg="white")
+
+
+ggplot(prov_data%>%filter(year%in%c(1990,2005,2010,2015,2020,2023),
+                          fuel!="Overall Total",
+                          fuel!="Combustion",
+)%>%
+  mutate(year=as_factor(year))%>%
+  group_by(prov,year)%>%
+  mutate(gen_total=sum(gen))
+)+
+  geom_col(aes(year,gen/gen_total*100,fill=fuel),position = "stack",colour="black",linewidth=0.1)+
+  facet_grid(cols=vars(prov))+
+  scale_fill_manual("",values=c(colors_ua10()[4],colors_ua10()[1],viridis(7,option="cividis",direction = 1,alpha = .75)[7],"grey20","lightblue",viridis(10,option="cividis",direction = 1,alpha = .5)[7],
+                                "darkred"))+
+  guides(fill=guide_legend(nrow = 1))+
+  theme_irpp(base_size = 12)+
+  theme(axis.text.x = element_text(margin = margin(t = 2),angle=90),
+        plot.margin = margin(t = 1, r = 1, b = 1, l = 1),
+        legend.text = element_text(size = 12),
+        strip.text = element_text(size = 13))+
+  labs(y='Share of Electricity Generation (%)',
+       x="")
+
+ggsave("images/prov_elec_gen_share.png",width = 9.5,height=4,dpi=300,bg="white")
+
+
+
+
 scale_fac<-200
   
-  elec_provs<-ggplot(prov_data %>% filter(year==2021,prov!="Canada",!fuel%in%c("Combustion","Overall Total")))+
+  elec_provs<-
+    ggplot(prov_data %>% filter(year==2023,prov!="Canada",!fuel%in%c("Combustion","Overall Total")))+
     #geom_col(aes(prov,ghg,group=fuel,fill=fuel),position = "stack")+
     geom_col(aes(prov,gen/1000,group=fuel,fill=fuel),position = "stack",colour="black",size=.6)+
     #geom_line(data=prov_data %>% filter(year==2020,prov!="Canada",fuel=="Overall Total"),
     #          aes(prov,ghg/1000*5,group=year,color="GHG Emissions (right axis)"),size=1.25)+
-    geom_point(data=ci_data %>% filter(year==2021,prov!="Canada"),
-            aes(prov,ci*scale_fac,group=year,color="2021 Emissions Intensity (right axis)"),size=4.5,
+    geom_point(data=ci_data %>% filter(year==2023,prov!="Canada"),
+            aes(prov,ci*scale_fac,group=year,color="2023 Emissions Intensity (right axis)"),size=4.5,
             shape=21, stroke=2, fill="white")+
     geom_point(data=ci_data %>% filter(year==1990,prov!="Canada"),
                aes(prov,ci*scale_fac,group=year,color="1990 Emissions Intensity (right axis)"),size=4.5,

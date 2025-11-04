@@ -8,6 +8,9 @@ download.file("https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmo
 
 plant_data <- read_excel("fed_ghgs_new.xlsx",sheet = "GHG Emissions GES 2004-2023")
 
+
+
+
 names(plant_data) <- do.call(rbind,str_split(names(plant_data),"./."))[,1]
 names(plant_data)[grepl("\\(",names(plant_data))& !grepl("\\)",names(plant_data))]<-
   paste(names(plant_data)[grepl("\\(",names(plant_data))& !grepl("\\)",names(plant_data))],")",sep="")
@@ -27,6 +30,9 @@ plant_data<-plant_data%>%clean_names()%>%
 naics3_data <- read_excel("lfe_naics.xlsx", sheet = "NAICS3")%>%clean_names()
 naics4_data <- read_excel("lfe_naics.xlsx", sheet = "NAICS4")%>%clean_names()
 
+
+
+
 load("data/prov_ghgs.Rdata")
 prov_ghgs$Sector<-NULL
 prov_ghgs<-prov_ghgs %>% group_by(year) %>% mutate(GHGs=GHGs,national_ghgs=sum(GHGs))
@@ -37,7 +43,34 @@ naics3_data<-NULL
 naics4_data<-NULL
 
 
+#sector table
 
+naics_freq<-plant_data %>% filter(reference_year==2023)%>%
+  filter(total_co2e>=50000)%>%
+  select(naics3_desc)%>%tabyl(naics3_desc)%>%
+  arrange(-n)%>%mutate(total=cumsum(n))
+
+
+prov_food_freq<-plant_data %>% filter(reference_year==2023)%>%
+  filter(total_co2e>=50000)%>%
+  filter(naics3_desc %in% c("Food Manufacturing","Beverage and Tobacco Product Manufacturing"))%>%
+  select(facility_name,facility_location,facility_city_or_district_or_municipality,facility_province_or_territory,naics4_desc,total_emissions_tonnes_co2e)
+  
+prov_fert<-plant_data %>% filter(reference_year==2023)%>%
+  #filter(total_co2e>=50000)%>%
+  filter(naics2_desc %in% c("Agriculture"))%>%
+  select(facility_name,facility_location,facility_city_or_district_or_municipality,facility_province_or_territory,naics4_desc,total_emissions_tonnes_co2e)
+
+         
+         
+         %>%tabyl(naics3_desc)%>%
+  arrange(-n)%>%mutate(total=cumsum(n))
+
+sask_power<-plant_data %>% filter(reference_year==2023)%>%
+  filter(grepl("Saskatchewan Power Corporation",reporting_company_legal_name))%>%
+  select(facility_name,total_co2e)%>%
+  arrange(-total_co2e)%>%mutate(total=cumsum(total_co2e))
+  
 
 
 plant_data<-plant_data %>% mutate(
