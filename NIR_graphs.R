@@ -639,14 +639,20 @@ build_proj_data<-function(){
            emissions=as.numeric(value))%>%
   select(region,scenario,sector=economic_sector,subsector_level_1,subsector_level_2,subsector_level_3,unit=units,year,emissions)
   
-    
-    
 #End 2023 Projections Data
 proj_data_2024<-read.csv("data/ec_projections_2024.csv",skip = 0,na = "-",fileEncoding = "Latin1", check.names = F) %>% 
   clean_names()%>%select(-c(2,4,6,8,10,12,14,28)) %>%
   pivot_longer(-c(1:7),names_to = "year",values_to = "emissions")%>%
   mutate(year=gsub("x","",year),emissions=gsub("-","0",emissions),year=as.numeric(year),emissions=as.numeric(emissions))
-names(proj_data_2024)<-c("region","scenario","sector","subsector_level_1","subsector_level_2","subsector_level_3","unit","year","emissions")
+  names(proj_data_2024)<-c("region","scenario","sector","subsector_level_1","subsector_level_2","subsector_level_3","unit","year","emissions")
+  proj_data_2024<-proj_data_2024%>%
+    mutate(scenario = if_else(
+    substr(scenario, 1, 4) == "2024",
+    scenario,
+    paste0("2024 ", scenario)
+  ), scenario=gsub("2024 NIR 2024","NIR 2024",scenario),
+  sector=gsub("Electricity and Steam","Electricity",sector))%>%
+    filter(scenario!="2024 n/a")
   
   
   
@@ -656,6 +662,16 @@ proj_data_2023_new<-read.csv("data/ec_projections_2023_new.csv",skip = 0,na = "-
   pivot_longer(-c(1:7),names_to = "year",values_to = "emissions")%>%
   mutate(year=gsub("x","",year),emissions=gsub("-","0",emissions),year=as.numeric(year),emissions=as.numeric(emissions))
 names(proj_data_2023_new)<-c("region","scenario","sector","subsector_level_1","subsector_level_2","subsector_level_3","unit","year","emissions")
+proj_data_2023_new<-proj_data_2023_new%>%
+  mutate(scenario = if_else(
+    substr(scenario, 1, 4) == "2023",
+    scenario,
+    paste0("2023 ", scenario)
+  ), scenario=gsub("2023 NIR 2023","NIR 2023",scenario),
+  sector=gsub("Electricity and Steam","Electricity",sector))%>%
+  filter(scenario!="2023 n/a")
+
+
 
 
 #2023 Projections Data
@@ -664,6 +680,8 @@ proj_data_2023<-read.csv("data/ec_projections_2023.csv",skip = 0,na = "-",fileEn
   pivot_longer(-c(1:7),names_to = "year",values_to = "emissions")%>%
   mutate(year=gsub("x","",year),emissions=gsub("-","0",emissions),year=as.numeric(year),emissions=as.numeric(emissions))
 names(proj_data_2023)<-c("region","scenario","sector","subsector_level_1","subsector_level_2","subsector_level_3","unit","year","emissions")
+
+
 
 
 #2022 Projections Data
@@ -709,10 +727,11 @@ proj_data_2019<-
 names(proj_data_2019)<-c("region","scenario","sector","subsector_level_1","subsector_level_2","subsector_level_3","unit","year","emissions")
 
 
-proj_data<-proj_data_2025 %>% bind_rows(proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)%>%#bind_rows(proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)%>%
-  filter(scenario!="NIR 2018",scenario!="NIR 2019",scenario!="NIR 2020",scenario!="NIR 2021",sector!="Total")
+proj_data<-proj_data_2025 %>% bind_rows(proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)
 
-proj_data<-proj_data %>% filter(!sector%in%c("International Emissions","n/a","WCI Credits"))%>%
+
+proj_data<-proj_data %>% 
+  filter(!sector%in%c("International Emissions","n/a","WCI Credits"))%>%
   mutate(prov=as.factor(region),
          prov=fct_recode(prov,"AB"="Alberta",
                          "BC"="British Columbia",
@@ -742,11 +761,10 @@ proj_data<-proj_data %>% filter(!sector%in%c("International Emissions","n/a","WC
 #strip out nir from this csv, build new NIR
 
 proj_data<-proj_data%>% 
-  filter(!grepl("NIR 2025",scenario))%>%
-  filter(!grepl("NIR 2024",scenario))%>%
-  filter(!grepl("NIR 2023",scenario))%>%
-  filter(!grepl("NIR 2022",scenario))%>%
-  bind_rows(test=NIR_data %>%
+  filter(!grepl("NIR",scenario))%>%
+  filter(!grepl("Total",sector))%>%
+  filter(!grepl("NBCS",sector))%>%
+  bind_rows(NIR_data %>%
     filter(sector %in% main_sectors)%>%
     mutate(sector=fct_other(sector,
     keep=c("Agriculture","Buildings","Electricity","Heavy Industry","Oil and Gas","Transportation"),                        
@@ -762,12 +780,12 @@ proj_data<-proj_data%>%
 #set terr agriculture equal to zero in years it doesn't appear
 
 
-terr_ag_fix<-as_tibble(x=seq(1990,2021,1))%>% rename(year=value) %>% left_join(proj_data %>% filter(prov=="TERR",sector=="Agriculture",scenario=="NIR 2023")%>%
+terr_ag_fix<-as_tibble(x=seq(1990,2023,1))%>% rename(year=value) %>% left_join(proj_data %>% filter(prov=="TERR",sector=="Agriculture",scenario=="NIR 2025")%>%
                                                                                  select(year,prov,sector,emissions))%>%
-  mutate(emissions=na.fill(emissions,0),prov="TERR",sector="Agriculture",scenario="NIR 2024")
+  mutate(emissions=na.fill(emissions,0),prov="TERR",sector="Agriculture",scenario="NIR 2025")
 
 
-proj_data<-proj_data %>% filter(!((prov=="TERR")&(sector=="Agriculture") &(scenario=="NIR 2024"))) %>% bind_rows(terr_ag_fix)
+proj_data<-proj_data %>% filter(!((prov=="TERR")&(sector=="Agriculture") &(scenario=="NIR 2025"))) %>% bind_rows(terr_ag_fix)
 
 
 #terr<-proj_data %>% filter(prov=="TERR", scenario %in% c(inventory,project_case),sector=="Transportation")
@@ -808,14 +826,14 @@ get_pop_proj<-function(){
     summarize(pop=sum(pop)*1000, .groups = "drop")
     save(pop_proj,file="pop_proj.Rdata")
 }  
- get_pop_proj()
+ #get_pop_proj()
  load(file="pop_proj.Rdata")
  pop_merge<-pop_data%>%select(year=year,prov=code,pop=prov_pop) %>%
- bind_rows(pop_proj%>%filter(year<=2035,year>2024))%>%mutate(year=as.numeric(year))
+ bind_rows(pop_proj%>%filter(year<=2035,year>2025))%>%mutate(year=as.numeric(year))
 
-alloc<-proj_data%>% left_join(pop_merge)%>%
-  filter(scenario %in% c("NIR 2024","2024 Reference Case"))%>%
-  filter(((scenario=="NIR 2024")& (year<2022))|((scenario=="2024 Reference Case")& (year>2022)))
+ alloc<-proj_data%>% left_join(pop_merge)%>%
+  filter(scenario %in% c("NIR 2025","2025 With Measures Scenario"))%>%
+  filter(((scenario=="NIR 2025")& (year<=nir_year))|((scenario=="2025 With Measures Scenario")& (year>nir_year)))
 
 
 
@@ -845,13 +863,6 @@ basis_2005 <- proj_data %>% filter(prov!="Canada")%>%
   select(prov,basis_2005)
 
 
-plot_palette<-wes_palette("BottleRocket2", 8, type = "continuous")
-
-#proj_data<-proj_data%>% filter(sector!="Total")
-
-
-#for the plot data, we want NIR pre-2020 and projections post-2020
-#proj_data$prov<-factor(proj_data$prov,levels = (c("Canada","BC","AB","SK","MB","ON","QC","NB", "NS", "PE", "NL","ATL","OTHER ATL","TERR")))
 
 proj_data<-
   proj_data %>% left_join(basis_2005)%>% left_join(last_5)%>% left_join(per_cap_2030)
@@ -862,7 +873,6 @@ proj_data<-
   #testing<-
   proj_data %>% left_join(pop_merge,by=c("prov","year"))
 
-
 proj_data<-proj_data %>%#filter(prov!="TERR")%>%
   mutate(prov=factor(prov, levels=c("Canada" ,"BC","AB" ,"SK","MB", "ON",     "QC" ,  "ATL" ,   "TERR"  )))
 
@@ -870,6 +880,7 @@ proj_data
 }
 
 proj_data<-build_proj_data()
+
 #save(proj_data,file = "data/proj_data.Rdata")
 #load(file = "data/proj_data.Rdata")
 
@@ -877,7 +888,7 @@ inventory_totals<-
   proj_data %>%
   filter(scenario=="NIR 2025")%>%
   group_by(prov,year)%>%
-  summarize(total_ghgs=sum(emissions))%>%
+  summarize(total_ghgs=sum(emissions),per_cap=sum(emissions)/first(pop)*10^6)%>%
   ungroup()
 
 sector_totals<-
@@ -1032,23 +1043,27 @@ ggsave("images/inventory_proj_targets.png",dpi = 300,width=14, height=7,bg="whit
 # per capita
 
 pc_prov_plot<-  
-  ggplot(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada")%>%
-                         filter(prov!="TERR"))+
-  geom_area(data=filter(proj_data,emissions>0 & scenario%in% c(inventory,project_case) & prov !="Canada" & year<=2022,prov!="TERR"),
+  ggplot(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada"))+
+  geom_area(data=filter(proj_data,emissions>0 & scenario%in% c(inventory,project_case) & prov !="Canada" & year<=nir_year),
             aes(year,emissions/pop*10^6,fill=sector),color="black",position = "stack",size=0.5,alpha=.8)+
   facet_wrap( ~ prov,nrow = 1)+
   scale_x_continuous(breaks=pretty_breaks())+
-  scale_fill_manual("",values=plot_palette)+
-  #scale_fill_manual("",values=colors_ua10())+
+  scale_fill_manual("",values = c(
+    "Agriculture" = "#6AA84F",
+    "Buildings" = "#C04B3F",
+    "Electricity" = "#005CB9",
+    "Heavy Industry" = "#A4A4A4",
+    "Oil and Gas" = "grey20",
+    "Transportation" = "orange",
+    "Waste and Others" = "#9B8FB2"
+  ))+
   scale_colour_manual("",values="black",guide = "legend")+
-  proj_graph()+
+  guides(fill=guide_legend(nrow=1))+
+  theme_irpp()+theme(axis.text.x = element_text(size = 12, colour = "black", angle = 90,hjust=1,vjust=0.5))+
   proj_labs(title=NULL,subtitle = NULL)+
-  theme(legend.position = c(.9,.8))+
+  #theme(legend.position = c(.9,.8))+
+  labs(caption=NULL)+
   NULL
-
-pc_prov_plot+
-  scale_fill_brewer("",palette = "Greys")
-ggsave(filename = "images/inventory_pc_plain.png", dpi = 300,width=14, height=7,bg="white")
 
 pc_prov_plot+
   
@@ -1059,16 +1074,35 @@ proj_labs(subtitle=paste(inv_subtitle," emissions per capita based on Statisitic
 ggsave("images/inventory_prov_pc.png",dpi = 220,width=14, height=7,bg="white")
 
 
-pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" & prov!= "TERR")%>%
+pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
                       filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
                     aes(year,emissions/pop*10^6,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
-  proj_labs(subtitle=paste(proj_subtitle," per capita (StatCan population estimates)", sep=""),
+  geom_segment(data=inventory_totals %>% filter(year==nir_year),
+               aes(x=nir_year,xend=nir_year,y=0,yend=per_cap,lty="Transition to projections"),linewidth = 1.5)+
+    proj_labs(subtitle=paste(proj_subtitle," per capita (StatCan population estimates)", sep=""),
             title="Canadian GHG Emissions Per Capita by Province",
             NULL)+
+  scale_linetype_manual("",values=c("21"))+
   labs(y=expression('Annual Emissions  '*'(tCO'[2]*'e per capita)'),)+
 NULL
 
 ggsave("images/inventory_proj_pc.png",dpi = 300,width=14, height=7,bg="white")
+
+
+pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
+                         filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
+                       aes(year,emissions/pop*10^6,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
+  geom_segment(data=inventory_totals %>% filter(year==nir_year),
+               aes(x=nir_year,xend=nir_year,y=0,yend=per_cap,lty="Transition to projections"),linewidth = 1.25)+
+  proj_labs(subtitle=paste(proj_subtitle," per capita (StatCan population estimates)", sep=""),
+            title="Canadian GHG Emissions Per Capita by Province",
+            NULL)+
+  scale_linetype_manual("",values=c("21"))+
+  labs(title=NULL, subtitle=NULL)+
+  NULL
+
+ggsave("images/inventory_proj_pc_plain.png",dpi = 300,width=14, height=7,bg="white")
+
 
 
 #sector plots
@@ -1395,7 +1429,8 @@ nat_proj_data<-function(){ #national projections by scenario
   
   
     
-cdn_data<-proj_data %>% filter(prov!="Canada",!grepl("LULUCF",scenario),scenario!="n/a")%>%
+
+  cdn_data<-proj_data %>% filter(prov!="Canada",!grepl("LULUCF",scenario),scenario!="n/a")%>%
     group_by(scenario,year)%>%
     summarize(emissions=sum(emissions,na.rm=T))%>%
     ungroup()%>%
@@ -1457,7 +1492,7 @@ targets$sector<-"Total, Canada"
 
 targets_graph<-
   ggplot()+
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2024 Reference Case")),aes(year,emissions),color="black",lty="11",size=1.45)+
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario")),aes(year,emissions),color="black",lty="11",size=1.45)+
   geom_line(data=filter(cdn_data,grepl('NIR 2025', scenario)),aes(year,emissions),color="black",size=1.45)+
   #scale_linetype_manual("",values=c("solid","31"))+
   geom_point(data=targets,aes(year,target),size=5,colour=palette[9])+
@@ -1504,7 +1539,7 @@ targets_graph<-
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
        subtitle="Source: Environment and Climate Change Canada Emissions Inventory (2025) and Projections (2024).")+
-  annotate("text",x=2035.2,y=600,label="2024 ECCC Reference Case Projection (2024-2040)",color="black",fontface="bold",hjust=0)
+  annotate("text",x=2035.2,y=600,label="2025 ECCC With Measures Scenario (2024-2040)",color="black",fontface="bold",hjust=0)
 ggsave("images/emissions_and_targets_simple.png",bg="white",dpi=300,width=15,height=7)
 
 
@@ -1515,16 +1550,10 @@ palette<-viridis(10,option="magma",direction = -1,begin = 0.05,end = .75)
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
   subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2025) and Projections (2011-2024). Graph by Andrew Leach.")+
-  annotate("text",x=2040.2,y=588.6,label="2024 Reference Case",color="black",fontface="bold",hjust=0)+
-  
-  geom_line(data=filter(cdn_data,scenario %in% c("2024 Additional Measures Scenario")),aes(year,emissions),color="darkgreen",lty="22",size=1.45)+
-  annotate("text",x=2040.2,y=472,label="2024 Additional Measures Scenario",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
-  
-  #geom_line(data=filter(cdn_data,scenario %in% c("2024 Additional Measures Scenario (including LULUCF)")),aes(year,emissions),color="darkgreen",lty="11",size=1.45)+
-  #annotate("text",x=2040.2,y=431.1,label="2024 Additional Measures Scenario\n(incl LULUCF)",lineheight = 0.9,color="darkgreen",fontface="bold",hjust=0,vjust=.8)+
-
-  
-  annotate("text",x=2035.2,y=573,label="2023 Reference Case",color=palette[8],fontface="bold",hjust=0,vjust=0.5,angle=-5)+
+  annotate("text",x=2035.2,y=600,label="2025 ECCC With Measures Scenario (2024-2040)",color="black",fontface="bold",hjust=0)+
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario")),aes(year,emissions),color="darkgreen",lty="22",size=1.45)+
+  annotate("text",x=2035.2,y=552,label="2025 Additional Measures Scenario",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  annotate("text",x=2035.2,y=573,label="2023 Reference Case",color=palette[8],fontface="bold",hjust=0,vjust=0.5,angle=0)+
   geom_line(data=filter(cdn_data,scenario %in% c("2023 Reference Case")),aes(year,emissions),color=palette[8],lty="22",size=1.45)+
   
   geom_line(data=filter(cdn_data,scenario %in% c("2022 Reference Case")),aes(year,emissions),color=palette[7],lty="22",size=1.45)+
