@@ -3,7 +3,8 @@ library(readxl)
 library(RColorBrewer)
 library(janitor)
 library(cansim)
-library
+library(scales)
+
 download.file("https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmonitor%2Fgreenhouse-gas-reporting-program-ghgrp-facility-greenhouse-gas-ghg-data%2FPDGES-GHGRP-GHGEmissionsGES-2004-Present.xlsx",destfile = "fed_ghgs_new.xlsx",mode="wb")
 
 plant_data <- read_excel("fed_ghgs_new.xlsx",sheet = "GHG Emissions GES 2004-2023")
@@ -43,6 +44,7 @@ naics3_data<-NULL
 naics4_data<-NULL
 
 
+
 #sector table
 
 naics_freq<-plant_data %>% filter(reference_year==2023)%>%
@@ -63,8 +65,8 @@ prov_fert<-plant_data %>% filter(reference_year==2023)%>%
 
          
          
-         %>%tabyl(naics3_desc)%>%
-  arrange(-n)%>%mutate(total=cumsum(n))
+#         %>%tabyl(naics3_desc)%>%
+#  arrange(-n)%>%mutate(total=cumsum(n))
 
 sask_power<-plant_data %>% filter(reference_year==2023)%>%
   filter(grepl("Saskatchewan Power Corporation",reporting_company_legal_name))%>%
@@ -226,15 +228,19 @@ df1<-df1 %>%
 #  set_png("prov_ghgs_stack.png",width = 1800,height=1000)
 
 library(ggrepel)
-ggplot(df1)+
+
+ggplot(df1%>%
+         mutate(Sector=fct_relevel(Sector,"Small Emitters",after=0),
+         Sector=fct_relevel(Sector,"Oil and Gas",after=5)
+                ))+
   geom_area(aes(ref_year,GHGs,fill=Sector),colour="black",position = "stack",size=.1)+
   #geom_line(aes(Ref_Year,`Provincial Emissions`),size=2)+
   facet_grid( ~ prov)+
   geom_label(data=df1 %>% filter(ref_year==2023,Sector=="Transportation"),
                    aes(x=2004+(2023-2004)/2,
-                       y=300,label=str_wrap(label, width = 20)),
+                       y=320,label=str_wrap(label, width = 20)),
                    fontface = 'bold',
-                   size = 2.8,
+                   size = 3,
                    #box.padding = unit(0, "lines"),
                    #point.padding = unit(0, "lines"),
                    label.size=1,
@@ -243,41 +249,39 @@ ggplot(df1)+
                    #force = 10,ylim = 3000,
                    #min.segment.length = unit(0.001, 'lines')
   )+
-  
-  #geom_col(aes(Prov,prov_ghgs/10^6,colour=Sector,fill=Sector,group=Ref_Year),size=1.5,position = "dodge")+
-  #scale_color_viridis("",discrete=TRUE,guide_legend(NULL))+
-  #scale_fill_viridis("",discrete=TRUE)+
-  scale_x_continuous(breaks=pretty_breaks())+
-  scale_y_continuous(breaks=pretty_breaks())+
-  expand_limits(y=300)+
-  scale_fill_manual("",values = colors_tableau10()[-7],guide = "legend")+
-  #scale_colour_manual("",values=colors_tableau10()[-7],guide = "legend")+
-  #scale_fill_grey(start = 0.8,end = 0.2)+
-  #scale_color_grey(start = 0.8,end = 0.2)+
-  #guides(fill=guide_legend(nrow =2,byrow=FALSE))+
-  theme_minimal()+
-  theme(
-     plot.margin = margin(.5, .5, .5, .5, "cm"),
-     legend.position = "right",
-     legend.margin=margin(c(.10,0,.10,0),unit="cm"),
-     legend.text = element_text(size = 10,face = "bold"),
-     
-     plot.caption = element_text(size = 12, face = "italic"),
-    plot.title = element_text(size = 18,face = "bold"),
-    plot.subtitle = element_text(size = 10, face = "italic"),
-    panel.grid.minor = element_blank(),
-    text = element_text(size = 14,face = "bold"),
-    axis.text.y = element_text(size = 12,face = "bold", colour="black"),
-    axis.text.x = element_text(size = 12, colour = "black", angle = 90,hjust = 0.5,vjust=0.5),
-    strip.text.x = element_text(size = 14, colour = "black", angle = 0)
-    )+
+  scale_x_continuous(breaks=pretty_breaks(7),expand=c(0,0))+
+  scale_y_continuous(breaks=pretty_breaks(),expand=c(0,0))+
+  expand_limits(y=340)+
+  scale_fill_manual(
+    "",values = c(
+      "Manufacturing" = "#0072B2",
+      "Mining (except Oil and Gas)" = "#E69F00",
+      "Oil and Gas" = "#D55E00",
+      "Transportation" = "#CC79A7",
+      "Utilities" = "#56B4E9",
+      "Other Large Final Emitters" = "grey20",
+      "Small Emitters" = "#999999"
+    ),
+    drop = FALSE
+  )+
+  guides(fill=guide_legend(nrow =1))+
+  theme_irpp()+theme(axis.text.x = element_text(angle = 90,hjust=1,vjust=0.5))+
   labs(x=NULL,y=expression('Annual Emissions '*'(MtCO'[2]*'e)'),
-       title="2004-2023 Emissions from Large Emitters and the Rest of the Economy",
-       subtitle=paste("Large, point source emitters (facilities with annual emissions above 10kt/yr CO2e in any year) represented ",round(natl_total,0),"Mt (",round(natl_share*100,1),"%) of Canada's emissions in ",max(df1$ref_year),sep=""),
-       caption="Source: Environment Canada data, graph by @andrew_leach")
-ggsave("prov_ghgs_stack.png",bg="white",width=16,height=9,dpi=300)
+       #title="2004-2023 Emissions from Large Emitters and the Rest of the Economy",
+       #subtitle=paste("Large, point source emitters (facilities with annual emissions above 10kt/yr CO2e in any year) represented ",round(natl_total,0),"Mt (",round(natl_share*100,1),"%) of Canada's emissions in ",max(df1$ref_year),sep=""),
+       #caption="Source: Environment Canada data, graph by @andrew_leach"
+       )
+ggsave("prov_ghgs_stack.png",bg="white",width=12,height=7.5,dpi=300)
 
 options(scipen = 988)
+
+
+test<-
+  plant_data %>% 
+  filter(ref_year==2023) %>% select(prov,ref_year,facility_name,reporting_company_legal_name,total_emissions_tonnes_co2e)%>%
+  filter(total_emissions_tonnes_co2e>10000)%>%
+  group_by(prov)%>%
+  summarize(number=n())
 
 
 test<-
