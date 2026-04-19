@@ -135,6 +135,8 @@ get_new_nir<-function() {
 
 load(file = "data/nir_data.Rdata")
 
+
+
 #get population data
 get_pop_data<-function(){
   #Cansim 17-10-0005-01
@@ -729,6 +731,16 @@ names(proj_data_2019)<-c("region","scenario","sector","subsector_level_1","subse
 
 proj_data<-proj_data_2025 %>% bind_rows(proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)
 
+proj_data_natl<<-proj_data_2025 %>% bind_rows(proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)%>%
+  filter(region=="Canada",grepl("otal",sector))%>%
+  mutate(prov=as.factor(region))%>%
+  filter(!grepl("NIR",scenario))%>%
+  bind_rows(NIR_natl%>%
+            select(sector,year=year,prov=prov,emissions=GHGs)%>%
+            group_by(year,prov) %>% summarise(emissions=sum(emissions))%>% ungroup()%>%
+              mutate(scenario="NIR 2025",sector="Total (excluding LULUCF accounting contribution)"))
+  
+
 
 proj_data<-proj_data %>% 
   filter(!sector%in%c("International Emissions","n/a","WCI Credits"))%>%
@@ -793,7 +805,7 @@ proj_data<-proj_data %>% filter(!((prov=="TERR")&(sector=="Agriculture") &(scena
 #figure out allocation rules from LLM Thesis.
 get_pop_proj<-function(){
   #load population projections
-  get_pop_proj<-get_cansim("17-10-0057-01")
+  get_pop_proj<-get_cansim("17-10-0057-01") #17-10-0005-01
   pop_proj<-get_pop_proj%>%clean_names()%>%
     filter(projection_scenario=="Projection scenario M1: medium-growth",
            gender=="Total - gender",
@@ -1087,6 +1099,22 @@ pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,proj
 NULL
 
 ggsave("images/inventory_proj_pc.png",dpi = 300,width=14, height=7,bg="white")
+
+
+pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
+                         filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
+                       aes(year,emissions/pop*10^6,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
+  geom_segment(data=inventory_totals %>% filter(year==nir_year),
+               aes(x=nir_year,xend=nir_year,y=0,yend=per_cap,lty="Transition to projections"),linewidth = 1.5)+
+  proj_labs(subtitle=paste(proj_subtitle," per capita (StatCan population estimates)", sep=""),
+            title="Canadian GHG Emissions Per Capita by Province",
+            NULL)+
+  scale_linetype_manual("",values=c("21"))+
+  labs(y=expression('Annual Emissions  '*'(tCO'[2]*'e per capita)'),title=NULL,subtitle=NULL)+
+  NULL
+
+ggsave("images/inventory_proj_pc_larose.png",dpi = 300,width=14, height=7,bg="white")
+
 
 
 pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
@@ -1430,27 +1458,14 @@ nat_proj_data<-function(){ #national projections by scenario
   
     
 
-  cdn_data<-proj_data %>% filter(prov!="Canada",!grepl("LULUCF",scenario),scenario!="n/a")%>%
-    group_by(scenario,year)%>%
-    summarize(emissions=sum(emissions,na.rm=T))%>%
-    ungroup()%>%
+  cdn_data<-proj_data_natl %>%
     filter(emissions>0)%>%
-  bind_rows(target_data)%>%
-  bind_rows(
-    #test<-
-    proj_data%>%filter(prov=="Canada",sector=="Total (excluding LULUCF accounting contribution)",!grepl("Reference",scenario),!grepl("Additional",scenario))%>%
-      group_by(scenario,year)%>%
-      summarize(emissions=sum(emissions,na.rm=T))%>%
-      filter(emissions>0)%>%
-    ungroup()
-  )%>%
-  #bind_rows(LULU)
-  I()
+    bind_rows(target_data)%>%I()
 
   cdn_data
 }
 
-cdn_data<-nat_proj_data()%>%ungroup()
+cdn_data<-nat_proj_data()
 
 
 
@@ -1492,8 +1507,10 @@ targets$sector<-"Total, Canada"
 
 targets_graph<-
   ggplot()+
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario")),aes(year,emissions),color="black",lty="11",size=1.45)+
-  geom_line(data=filter(cdn_data,grepl('NIR 2025', scenario)),aes(year,emissions),color="black",size=1.45)+
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025")),aes(year,emissions),color="black",lty="solid",size=1.45)+
+  
+  
+  
   #scale_linetype_manual("",values=c("solid","31"))+
   geom_point(data=targets,aes(year,target),size=5,colour=palette[9])+
   geom_point(aes(2000,588.6),size=5,colour=palette[9])+ #rio target
@@ -1509,8 +1526,8 @@ targets_graph<-
   annotate("text",x=2007,y=588.6*.94,label="Kyoto Target (6% below 1990 levels, 2008-12)",
            colour=palette[9],fontface="bold",hjust=1)+
   #copenhagen
-  annotate("text",x=2014.5,y=732.218*.83,label="Copenhagen Target\n(17% below 2005 levels by 2020)",
-           colour=palette[9],fontface="bold",hjust=.5)+
+  annotate("text",x=2013.8,y=732.218*.82,label="Copenhagen Target\n(17% below 2005 levels by 2020)",
+           colour=palette[9],fontface="bold",vjust=0)+
   #paris
   annotate("text",x=2030,y=732.218*.7,label="Paris Target (30% below 2005 levels by 2030)",
            colour=palette[9],fontface="bold",hjust=1.05)+
@@ -1521,7 +1538,7 @@ targets_graph<-
            colour=palette[9],fontface="bold",hjust=1)+
   #2025 NDC
   geom_errorbar(aes(x=2035,ymax=732.218*.55,ymin=732.218*.5),width=1,size=2,colour=palette[9])+
-  annotate("text",x=2034,y=732.218*.525,label="2035 Target (45-50% below 2005 levels by 2035)",
+  annotate("text",x=2034,y=732.218*.525,label="2025 NDC Target (45-50% below 2005 levels by 2035)",
            colour=palette[9],fontface="bold",hjust=1)+
   
   #2050
@@ -1529,17 +1546,17 @@ targets_graph<-
            colour=palette[9],fontface="bold",hjust=1)+
   
   geom_hline(yintercept=0,size=1)+
-  #scale_y_continuous(limit=c(-10,825),expand = c(0,0))+
+  scale_y_continuous(expand = c(0,0),breaks=pretty_breaks(10))+expand_limits(y=c(0,850))+
   scale_x_continuous(limit=c(1990,2052),breaks=seq(1990,2055,10),expand = c(0,0))+
   tombe_theme()+theme(legend.position = "none")+
+  
   labs(x="",y=expression('Annual Emissions '*'(MtCO'[2]*'e)'),
        )+
   coord_cartesian(clip = 'off')
 
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
-       subtitle="Source: Environment and Climate Change Canada Emissions Inventory (2025) and Projections (2024).")+
-  annotate("text",x=2035.2,y=600,label="2025 ECCC With Measures Scenario (2024-2040)",color="black",fontface="bold",hjust=0)
+       subtitle="Source: Environment and Climate Change Canada Emissions Inventory (2025) and Projections (2024).")
 ggsave("images/emissions_and_targets_simple.png",bg="white",dpi=300,width=15,height=7)
 
 
@@ -1550,14 +1567,44 @@ palette<-viridis(10,option="magma",direction = -1,begin = 0.05,end = .75)
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
   subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2025) and Projections (2011-2024). Graph by Andrew Leach.")+
-  annotate("text",x=2035.2,y=600,label="2025 ECCC With Measures Scenario (2024-2040)",color="black",fontface="bold",hjust=0)+
-  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario")),aes(year,emissions),color="darkgreen",lty="22",size=1.45)+
-  annotate("text",x=2035.2,y=552,label="2025 Additional Measures Scenario",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
-  annotate("text",x=2035.2,y=573,label="2023 Reference Case",color=palette[8],fontface="bold",hjust=0,vjust=0.5,angle=0)+
-  geom_line(data=filter(cdn_data,scenario %in% c("2023 Reference Case")),aes(year,emissions),color=palette[8],lty="22",size=1.45)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+                        sector=="Total (excluding LULUCF accounting contribution)"
+                        ),aes(year,emissions),color="black",lty="11",size=1.45)+
+  
+  annotate("text",x=2035.2,y=606,label="2025 With Measures Scenario",color="black",fontface="bold",hjust=0)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+                        sector=="Total (including LULUCF accounting contribution)"
+  ),aes(year,emissions),color="black",lty="11",size=1.45)+
+  
+  annotate("text",x=2035.2,y=576,label="2025 With Measures Scenario (incl. LULUCF)",color="black",fontface="bold",hjust=0)+
+  
+  
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
+                        sector=="Total (excluding LULUCF accounting contribution, NBCS/Ag Measures, and WCI Credits)"
+                        ),aes(year,emissions),color="darkgreen",lty="22",size=1.45)+
+  annotate("text",x=2035.2,y=554,label="2025 Additional Measures",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
+                        sector=="Total (including LULUCF accounting contribution and NBCS/Ag Measures, excluding WCI Credits)"
+  ),aes(year,emissions),color="darkgreen",lty="11",size=1.45)+
+  annotate("text",x=2035.2,y=513,label="2025 Additional Measures (incl. credits)",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2023 Additional Measures Scenario"),
+                        sector=="Total (including LULUCF accounting contribution)"
+  ),aes(year,emissions),color="orange",lty="11",size=1.45)+
+  annotate("text",x=2035.2,y=423,label="2023 Additional Measures (incl. credits)",color="orange",fontface="bold",hjust=0,vjust=0.5)+
+  
+  
+  #annotate("text",x=2035.2,y=573,label="2024 Reference Case",color=palette[8],fontface="bold",hjust=0,vjust=0.5,angle=0)+
+  #geom_line(data=filter(cdn_data,scenario %in% c("2023 Reference Case"),
+  #                     sector=="Total (excluding LULUCF accounting contribution)" 
+  #                      ),aes(year,emissions),color=palette[8],lty="22",size=1.45)+
   
   geom_line(data=filter(cdn_data,scenario %in% c("2022 Reference Case")),aes(year,emissions),color=palette[7],lty="22",size=1.45)+
-  annotate("text",x=2035.2,y=621,label="2022 Reference Case",color=palette[7],fontface="bold",hjust=0,vjust=0.5)+
+  annotate("text",x=2035.2,y=625,label="2022 Reference Case",color=palette[7],fontface="bold",hjust=0,vjust=0.5)+
   
   geom_line(data=filter(cdn_data,scenario %in% c("2021 Reference Case")),aes(year,emissions),color=palette[6],lty="22",size=1.45)+
   annotate("text",x=2030.2,y=658,label="2021 Reference Case",color=palette[6],fontface="bold",hjust=0,vjust=0.5)+
@@ -1581,6 +1628,44 @@ targets_graph+
   NULL
 ggsave("images/emissions_and_targets_both.png",bg="white",dpi=300,width=14,height=7)
 
+
+
+targets_graph+ 
+  geom_line(data=filter(cdn_data,scenario %in% c("2019 Reference Case")),aes(year,emissions),color=palette[7],lty="21",size=1.45)+
+  annotate("text",x=2030.2,y=673,label="Fourth Biennial Report (2020) 2019 Reference Case",color=palette[7],fontface="bold",hjust=0,vjust=0.5)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2016 Reference Case")),aes(year,emissions),color="grey30",lty="21",size=1.45)+
+  annotate("text",x=2030.2,y=815,label="Second Biennial Report (2016) 2015 Reference Case",color="grey30",fontface="bold",hjust=0,vjust=0.5)+
+  labs(#title="Canada's GHG Emissions, Projections and Future Targets",
+       #subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2025) and Projections (2011-2024). Graph by Andrew Leach."
+    )+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+                        sector=="Total (excluding LULUCF accounting contribution)"
+  ),aes(year,emissions),color="black",lty="11",size=1.45)+
+  
+  annotate("text",x=2035.2,y=606,label="2025 With Measures Scenario",color="black",fontface="bold",hjust=0)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+                        sector=="Total (including LULUCF accounting contribution)"
+  ),aes(year,emissions),color="black",lty="21",size=1.45)+
+  
+  annotate("text",x=2035.2,y=576,label="2025 With Measures Scenario (incl. LULUCF)",color="black",fontface="bold",hjust=0)+
+  
+  
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
+                        sector=="Total (excluding LULUCF accounting contribution, NBCS/Ag Measures, and WCI Credits)"
+  ),aes(year,emissions),color="darkgreen",lty="11",size=1.45)+
+  annotate("text",x=2035.2,y=554,label="2025 Additional Measures",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
+                        sector=="Total (including LULUCF accounting contribution and NBCS/Ag Measures, excluding WCI Credits)"
+  ),aes(year,emissions),color="darkgreen",lty="21",size=1.45)+
+  annotate("text",x=2035.2,y=513,label="2025 Additional Measures (incl. credits)",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  
+  NULL
+ggsave("images/emissions_and_targets_larose.png",bg="white",dpi=300,width=13,height=7)
 
 
 

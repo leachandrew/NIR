@@ -104,10 +104,6 @@ plant_data$prov <- fct_collapse(plant_data$code,
 
 plant_data<-merge(plant_data,prov_ghgs,by.x=c("prov","reference_year"),by.y = c("prov","year"),all.x=TRUE)
 
-#AB_2017<-plant_data %>% filter(Prov=="AB", Reference.Year==2017)
-
-#NS_2017<-plant_data %>% filter(Prov=="NS")
-#get population data
 
 #Cansim 17-10-0005-01
 pop_data<-get_cansim("1710000501")%>% filter(Gender=="Total - gender",`Age group`=="All ages")%>%
