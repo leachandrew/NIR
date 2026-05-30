@@ -247,7 +247,7 @@ ggplot(df1%>%
   )+
   scale_x_continuous(breaks=pretty_breaks(7),expand=c(0,0))+
   scale_y_continuous(breaks=pretty_breaks(),expand=c(0,0))+
-  expand_limits(y=340)+
+  expand_limits(y=345)+
   scale_fill_manual(
     "",values = c(
       "Manufacturing" = "#0072B2",
@@ -263,11 +263,11 @@ ggplot(df1%>%
   guides(fill=guide_legend(nrow =1))+
   theme_irpp()+theme(axis.text.x = element_text(angle = 90,hjust=1,vjust=0.5))+
   labs(x=NULL,y=expression('Annual Emissions '*'(MtCO'[2]*'e)'),
-       #title="2004-2023 Emissions from Large Emitters and the Rest of the Economy",
-       #subtitle=paste("Large, point source emitters (facilities with annual emissions above 10kt/yr CO2e in any year) represented ",round(natl_total,0),"Mt (",round(natl_share*100,1),"%) of Canada's emissions in ",max(df1$ref_year),sep=""),
-       #caption="Source: Environment Canada data, graph by @andrew_leach"
+       title="2004-2024 Emissions from Large Emitters and the Rest of the Economy",
+       subtitle=paste("Large, point source emitters (facilities with annual emissions above 10kt/yr CO2e in any year) represented ",round(natl_total,0),"Mt (",round(natl_share*100,1),"%) of Canada's emissions in ",max(df1$ref_year),sep=""),
+       caption="Source: Environment Canada data, calculations and graph by Andrew Leach"
        )
-ggsave("prov_ghgs_stack.png",bg="white",width=12,height=7.5,dpi=300)
+ggsave("images/prov_ghgs_stack.png",bg="white",width=12,height=7.5,dpi=300)
 
 options(scipen = 988)
 
