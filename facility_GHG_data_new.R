@@ -5,9 +5,9 @@ library(janitor)
 library(cansim)
 library(scales)
 
-download.file("https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmonitor%2Fgreenhouse-gas-reporting-program-ghgrp-facility-greenhouse-gas-ghg-data%2FPDGES-GHGRP-GHGEmissionsGES-2004-Present.xlsx",destfile = "fed_ghgs_new.xlsx",mode="wb")
+download.file("https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmonitor%2Fgreenhouse-gas-reporting-program-ghgrp-facility-greenhouse-gas-ghg-data%2FPDGES-GHGRP-GHGEmissionsGES-2004-Present.xlsx",destfile = "fed_ghgs_2026.xlsx",mode="wb")
 
-plant_data <- read_excel("fed_ghgs_new.xlsx",sheet = "GHG Emissions GES 2004-2023")
+plant_data <- read_excel("fed_ghgs_2026.xlsx",sheet = "GHG Emissions GES 2004-2024")
 
 
 
@@ -202,7 +202,7 @@ df1$Sector<-fct_relevel(df1$Sector, "Small Emitters", after = Inf)
 
 #df1$Sector<-factor(df1$Sector, levels=rev(unique(df1$Sector)))
 
-my_palette<-c("#313695",brewer.pal(9, "Set1"))
+#my_palette<-c("#313695",brewer.pal(9, "Set1"))
 
 lfe_proc<-df1
 save(lfe_proc,file = "lfe_proc.Rdata")
@@ -232,8 +232,8 @@ ggplot(df1%>%
   geom_area(aes(ref_year,GHGs,fill=Sector),colour="black",position = "stack",size=.1)+
   #geom_line(aes(Ref_Year,`Provincial Emissions`),size=2)+
   facet_grid( ~ prov)+
-  geom_label(data=df1 %>% filter(ref_year==2023,Sector=="Transportation"),
-                   aes(x=2004+(2023-2004)/2,
+  geom_label(data=df1 %>% filter(ref_year==2024,Sector=="Transportation"),
+                   aes(x=2004+(2024-2004)/2,
                        y=320,label=str_wrap(label, width = 20)),
                    fontface = 'bold',
                    size = 3,
