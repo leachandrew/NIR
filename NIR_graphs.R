@@ -797,12 +797,12 @@ proj_data<-proj_data%>%
 #set terr agriculture equal to zero in years it doesn't appear
 
 
-terr_ag_fix<-as_tibble(x=seq(1990,2023,1))%>% rename(year=value) %>% left_join(proj_data %>% filter(prov=="TERR",sector=="Agriculture",scenario=="NIR 2025")%>%
+terr_ag_fix<-as_tibble(x=seq(1990,2023,1))%>% rename(year=value) %>% left_join(proj_data %>% filter(prov=="TERR",sector=="Agriculture",scenario=="NIR 2026")%>%
                                                                                  select(year,prov,sector,emissions))%>%
-  mutate(emissions=na.fill(emissions,0),prov="TERR",sector="Agriculture",scenario="NIR 2025")
+  mutate(emissions=na.fill(emissions,0),prov="TERR",sector="Agriculture",scenario="NIR 2026")
 
 
-proj_data<-proj_data %>% filter(!((prov=="TERR")&(sector=="Agriculture") &(scenario=="NIR 2025"))) %>% bind_rows(terr_ag_fix)
+proj_data<-proj_data %>% filter(!((prov=="TERR")&(sector=="Agriculture") &(scenario=="NIR 2026"))) %>% bind_rows(terr_ag_fix)
 
 
 #terr<-proj_data %>% filter(prov=="TERR", scenario %in% c(inventory,project_case),sector=="Transportation")
@@ -861,7 +861,7 @@ per_cap_2030<-pop_merge %>% filter(year==2030,prov!="Canada")%>%
 
 last_5 <- proj_data %>% filter(prov!="Canada")%>%
   group_by(prov) %>% 
-  filter(scenario %in% c("NIR 2025"),
+  filter(scenario %in% c("NIR 2026"),
          year %in%seq(2023-5,2023))%>%
   group_by(prov,year)%>% summarize(ghgs=sum(emissions))%>%
   summarize(ghgs=mean(ghgs))%>%
@@ -872,7 +872,7 @@ last_5 <- proj_data %>% filter(prov!="Canada")%>%
 
 basis_2005 <- proj_data %>% filter(prov!="Canada")%>%
   group_by(prov) %>% 
-  filter(scenario %in% c("NIR 2025"),
+  filter(scenario %in% c("NIR 2026"),
          year %in%c(2005))%>%
   group_by(prov,year)%>% summarize(ghgs=sum(emissions))%>%
   ungroup()%>%
@@ -1553,15 +1553,15 @@ palette<-viridis(10,option="magma",direction = -1,begin = 0.05,end = .75)
 
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
-  subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2025) and Projections (2011-2024). Graph by Andrew Leach.")+
+  subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2026) and Projections (2011-2025). Graph by Andrew Leach.")+
   
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
                         sector=="Total (excluding LULUCF accounting contribution)"
                         ),aes(year,emissions),color="black",lty="11",size=1.45)+
   
   annotate("text",x=2035.2,y=606,label="2025 With Measures Scenario",color="black",fontface="bold",hjust=0)+
   
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
                         sector=="Total (including LULUCF accounting contribution)"
   ),aes(year,emissions),color="black",lty="11",size=1.45)+
   
@@ -1627,13 +1627,13 @@ targets_graph+
        #subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2025) and Projections (2011-2024). Graph by Andrew Leach."
     )+
   
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
                         sector=="Total (excluding LULUCF accounting contribution)"
   ),aes(year,emissions),color="black",lty="11",size=1.45)+
   
   annotate("text",x=2035.2,y=606,label="2025 With Measures Scenario",color="black",fontface="bold",hjust=0)+
   
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2025","2025 With Measures Scenario"),
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
                         sector=="Total (including LULUCF accounting contribution)"
   ),aes(year,emissions),color="black",lty="21",size=1.45)+
   
