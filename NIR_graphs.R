@@ -379,7 +379,7 @@ ggplot(totals%>%filter(prov!="TERR"))+
   guides(color=guide_legend(nrow =1,byrow=FALSE))+
   theme_irpp()+theme(axis.text.x = element_text(size = 12, colour = "black", angle = 90,hjust=1,vjust=0.5))+
   labs(x=NULL,y="Cumulative change since 1990"
-       #title="1990-2023 indexed provincial GHG emissions, GDP, population, and GHG emissions per unit GDP and per capita",
+       #title="1990-2024 indexed provincial GHG emissions, GDP, population, and GHG emissions per unit GDP and per capita",
        #subtitle="Excluding Electricity",
        #caption="Sources: Canada's National Inventory Report (2025), and Tables 17-10-0005-01 and 36-10-0222-01 (chained $2017) via Statistics Canada. Graph by @andrew_leach.",
        #NULL
@@ -436,7 +436,7 @@ ggplot(filter(NIR_natl,sector!="National Inventory Total"))+
     guides(fill=guide_legend(nrow =1,byrow=FALSE),color=guide_legend(nrow =1,byrow=FALSE))+
   #theme_nir()+
   theme_irpp()+
-  #labs_nir("Canadian GHG Emissions","1990-2023")+
+  #labs_nir("Canadian GHG Emissions","1990-2024")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'),
       )
 ggsave("images/nir_natl.png",width=11,height=5,bg="white",dpi=300)
@@ -450,7 +450,7 @@ ggplot(filter(NIR_natl,sector!="National Inventory Total"))+
   scale_y_continuous(breaks=pretty_breaks(n=10), expand = c(0,0))+
   guides(fill=guide_legend(nrow =1,byrow=FALSE),color=guide_legend(nrow =1,byrow=FALSE))+
   theme_irpp()+
-  labs_nir("Canadian GHG Emissions Per Capita","1990-2023")+
+  labs_nir("Canadian GHG Emissions Per Capita","1990-2024")+
   labs(x=NULL,y=expression('Annual Per-Capita Emissions  '*'(tonnes CO'[2]*'e per person)'))
        
 ggsave("images/natl_per_cap.png",height = 5,width = 11,bg="white",dpi=300)
@@ -472,7 +472,7 @@ nir_oil<-ggplot(new_nir %>% filter(prov=="Canada",sector%in%oil_sectors)%>%
   guides(fill=guide_legend(nrow =1,byrow=FALSE),color=guide_legend(nrow =1,byrow=FALSE))+
   scale_x_continuous(breaks=pretty_breaks(n=16), expand = c(0,0))+
   theme_irpp()+
-  labs_nir("Canadian GHG Emissions from Crude Oil and Oil Sands Production","1990-2023")+
+  labs_nir("Canadian GHG Emissions from Crude Oil and Oil Sands Production","1990-2024")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'))
 nir_oil
 ggsave("images/nir_oil.png",width=11,height=5,bg="white",dpi=300)
@@ -1319,7 +1319,7 @@ ggplot()+
   )+
   labs(x=NULL,y=expression('Annual Emissions  '*'(MtCO'[2]*'e)'),
        title="Canadian GHG Emissions from Electricity",
-       subtitle=paste("National Inventory (1990-2022) levels and 2023 Reference Case projections (2020-2030, lighter fill)",sep=""),
+       subtitle=paste("National Inventory (1990-2024) levels and 2025 With Measures Case projections (2025-2035, lighter fill)",sep=""),
        caption=str_wrap("Source: Environment and Climate Change Canada. Graph by @andrew_leach.",width = 180))
 ggsave("images/power_proj_prov.png",dpi = 300,width=14, height=7,bg="white")
 
@@ -1749,7 +1749,7 @@ ggplot(ipcc_natl)+
   guides(fill=guide_legend(nrow =1,byrow=FALSE),color=guide_legend(nrow =1,byrow=FALSE))+
   #theme_nir()+
   theme_irpp()+
-  #labs_nir("Canadian GHG Emissions","1990-2023")+
+  #labs_nir("Canadian GHG Emissions","1990-2024")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'),
   )
 ggsave("images/ipcc_natl.png",width=11,height=5,bg="white",dpi=300)
