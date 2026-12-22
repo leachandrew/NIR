@@ -1282,7 +1282,7 @@ ggplot(filter(proj_data,emissions>0 & scenario%in% c("NIR 2026",
        mutate(scenario=as_factor(scenario),
               scenario=fct_rev(scenario))
        )+
-  geom_line(aes(year,emissions,group=scenario,color=scenario),linewidth=1.05)+
+  geom_line(aes(year,emissions,group=scenario,color=scenario,lty=scenario),linewidth=1.05)+
   #geom_line(data=filter(proj_data,emissions>0 & scenario%in% c("NIR 2023", "2023 Reference Case") & prov !="Canada" & year<=2018 & sector=="Oil and Gas"),
   #          aes(year,emissions,fill=prov),color="black",position = "stack",size=0.1,alpha=.8)+
   #geom_line(data=filter(proj_data,emissions>0 & scenario%in% c("NIR 2023", "2023 Additional Measures Scenario") & prov !="Canada" & year>2021 & sector=="Oil and Gas"),
@@ -1293,14 +1293,16 @@ ggplot(filter(proj_data,emissions>0 & scenario%in% c("NIR 2026",
   scale_y_continuous(breaks=pretty_breaks(),expand=c(0,0))+
   expand_limits(y=0)+
   scale_colour_manual("",values=c("black","black",colors_tableau10()),guide = "legend")+
+  scale_linetype_manual("",values=c("solid",rep("21",10)),guide = "legend")+
   #scale_linetype_manual("",values=c("solid","21","21"),guide = "legend")+
   guides(color=guide_legend(nrow =3))+
   theme_irpp(base_size = 18)+
   theme(legend.position = "bottom",legend.direction = "horizontal", legend.box = "horizontal", 
         legend.key.width = unit(.89, 'cm'), #change legend key width
+        plot.margin = margin(10, 20, 10, 10)
         )+
   labs(x=NULL,y=expression('Annual Emissions  '*'(MtCO'[2]*'e)'),
-       title="Canadian GHG Emissions from Oil and Gas",
+       title="Canadian GHG Emissions from Oil and Gas (1990-2024) and ECCC Emissions Projections",
        #subtitle=paste("National Inventory (1990-2021) levels and 2023 projections (2021-2030)",sep=""),
        caption=str_wrap("Source: Environment and Climate Change Canada. Graph by @andrew_leach.",width = 180))
 ggsave("images/oil_gas_proj_prov.png",dpi = 300,width=15, height=7,bg="white")
@@ -1570,7 +1572,7 @@ targets_graph<-
 
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
-       subtitle="Source: Environment and Climate Change Canada Emissions Inventory (2026) and Projections (2025).")
+       subtitle="Source: Environment and Climate Change Canada Emissions Inventory (2026) and Projections (2026).")
 ggsave("images/emissions_and_targets_simple.png",bg="white",dpi=300,width=12,height=7)
 
 
@@ -1580,36 +1582,23 @@ palette<-viridis(10,option="magma",direction = -1,begin = 0.05,end = .75)
 
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
-  subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2026) and Projections (2011-2025). Graph by Andrew Leach.")+
+  subtitle="Source: Environment and Climate Change Canada National Emissions Inventory Report (2026) and Projections (2011-2026). Graph by Andrew Leach.")+
   
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
+  annotate("text",x=2040.2,y=588,label="2026 With Measures Scenario",color="black",fontface="bold",hjust=0)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2026 With Measures Scenario"),
                         sector=="Total (excluding LULUCF accounting contribution)"
-                        ),aes(year,emissions),color="black",lty="11",size=1.45)+
-  
-  annotate("text",x=2035.2,y=606,label="2025 With Measures Scenario",color="black",fontface="bold",hjust=0)+
-  
-  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
-                        sector=="Total (including LULUCF accounting contribution)"
   ),aes(year,emissions),color="black",lty="11",size=1.45)+
   
-  annotate("text",x=2035.2,y=576,label="2025 With Measures Scenario (incl. LULUCF)",color="black",fontface="bold",hjust=0)+
-  
-  
-  
-  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
-                        sector=="Total (excluding LULUCF accounting contribution, NBCS/Ag Measures, and WCI Credits)"
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Measures Scenario"),
+                        sector=="Total (excluding LULUCF accounting contribution)"
                         ),aes(year,emissions),color="darkgreen",lty="22",size=1.45)+
-  annotate("text",x=2035.2,y=554,label="2025 Additional Measures",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  annotate("text",x=2035.2,y=616,label="2025 With Measures Scenario",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
   
-  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
-                        sector=="Total (including LULUCF accounting contribution and NBCS/Ag Measures, excluding WCI Credits)"
-  ),aes(year,emissions),color="darkgreen",lty="11",size=1.45)+
-  annotate("text",x=2035.2,y=513,label="2025 Additional Measures (incl. credits)",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
-  
-  geom_line(data=filter(cdn_data,scenario %in% c("2023 Additional Measures Scenario"),
-                        sector=="Total (including LULUCF accounting contribution)"
+  geom_line(data=filter(cdn_data,scenario %in% c("2023 Reference Case"),
+                        sector=="Total (excluding LULUCF accounting contribution)"
   ),aes(year,emissions),color="orange",lty="11",size=1.45)+
-  annotate("text",x=2035.2,y=423,label="2023 Additional Measures (incl. credits)",color="orange",fontface="bold",hjust=0,vjust=0.5)+
+  annotate("text",x=2035.2,y=564,label="2023 With Measures Scenario",color="orange",fontface="bold",hjust=0,vjust=0.5)+
   
   
   #annotate("text",x=2035.2,y=573,label="2024 Reference Case",color=palette[8],fontface="bold",hjust=0,vjust=0.5,angle=0)+
@@ -1618,7 +1607,7 @@ targets_graph+
   #                      ),aes(year,emissions),color=palette[8],lty="22",size=1.45)+
   
   geom_line(data=filter(cdn_data,scenario %in% c("2022 Reference Case")),aes(year,emissions),color=palette[7],lty="22",size=1.45)+
-  annotate("text",x=2035.2,y=625,label="2022 Reference Case",color=palette[7],fontface="bold",hjust=0,vjust=0.5)+
+  annotate("text",x=2035.2,y=635,label="2022 Reference Case",color=palette[7],fontface="bold",hjust=0,vjust=0.5)+
   
   geom_line(data=filter(cdn_data,scenario %in% c("2021 Reference Case")),aes(year,emissions),color=palette[6],lty="22",size=1.45)+
   annotate("text",x=2030.2,y=658,label="2021 Reference Case",color=palette[6],fontface="bold",hjust=0,vjust=0.5)+
