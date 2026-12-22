@@ -224,6 +224,7 @@ load(file = "data/gdp_data.Rdata")
 #create provincial data file
 NIR_data<-filter(new_nir,prov!="Canada")%>% mutate(year=as.numeric(year))
 
+
 #section out a sample of provincial totals (used later)
 prov_samp<-filter(NIR_data,grepl("otal",sector))%>%select(-1) %>% rename(Prov_GHGs=GHGs)
 
@@ -289,6 +290,7 @@ NIR_natl<-NIR_natl %>% mutate(
       mutate(share=round(GHGs/natl_total*100,1))
 
 #save(NIR_natl,file = "data/nir_natl.Rdata")
+#load(file = "data/nir_natl.Rdata")
 
 
 #graphing targets as share of emissions by year
@@ -387,32 +389,6 @@ ggplot(totals%>%filter(prov!="TERR"))+
 ggsave("images/index_ghgs.png",width=14,height=6.5,bg="white",dpi=300)
 
 
-
-theme_nir<-function(){
-  theme_minimal()+theme(
-    legend.position = "bottom",
-    legend.margin=margin(c(.05,0,.05,0),unit="cm"),
-    legend.text = element_text(colour="black", size = 12),
-    plot.caption = element_text(size = 10, face = "italic"),
-    plot.title = element_text(face = "bold"),
-    plot.subtitle = element_text(size = 20, face = "italic"),
-    panel.grid.minor = element_blank(),
-    text = element_text(size = 20,face = "bold"),
-    axis.text.y = element_text(size = 14,face = "bold", colour="black"),
-    #axis.text.x = element_blank(),
-    axis.text.x = element_text(size = 14, colour = "black", angle = 90,vjust=0.5),
-    strip.text.x = element_text(size = 14, colour = "black", angle = 0),
-    axis.title.y = element_text(size = 14,face = "bold", colour="black"),
-  )
-}
-  
-
-labs_nir<-function(graph_title="GHG Emissions Data",graph_years="1990-2024"){
-  labs(caption="Source: Environment Canada National Inventory Report (2026), graph by @andrew_leach",
-       title=paste(graph_title,graph_years,sep=", "))
-
-}
-
 plot_palette<-rev(colorblind_pal()(8))
 
 
@@ -434,7 +410,7 @@ ggplot(filter(NIR_natl,sector!="National Inventory Total"))+
   scale_x_continuous(breaks=pretty_breaks(n=16), expand = c(0,0))+
   scale_y_continuous(breaks=pretty_breaks(n=10), expand = c(0,0))+
     guides(fill=guide_legend(nrow =1,byrow=FALSE),color=guide_legend(nrow =1,byrow=FALSE))+
-  #theme_nir()+
+  #theme_irpp()+
   theme_irpp()+
   #labs_nir("Canadian GHG Emissions","1990-2024")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'),
@@ -514,7 +490,7 @@ nir_oil_prov<-
   scale_y_continuous(breaks=pretty_breaks(), expand = c(0,0))+
   expand_limits(y=140)+
   guides(fill=guide_legend(nrow =1,byrow=TRUE))+
-  theme_nir()+
+  theme_irpp()+
   labs_nir(graph_title = "Emissions from Oil Production by Province")+
     labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'))
 nir_oil_prov
@@ -531,7 +507,7 @@ nir_oil_ab<-ggplot(new_nir %>% filter(prov=="AB",sector%in%oil_sectors)%>%
   scale_x_continuous(breaks=pretty_breaks(n=16), expand = c(0,0))+
   scale_y_continuous(breaks=pretty_breaks(n=5), expand = c(0,0))+
   guides(fill=guide_legend(nrow =2,byrow=TRUE))+
-  theme_nir()+
+  theme_irpp()+
   labs_nir(graph_title = "Emissions from Oil Production by Province")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'))
 nir_oil_ab
@@ -558,7 +534,7 @@ nir_oil_prov<-
   scale_y_continuous(breaks=pretty_breaks(), expand = c(0,0))+
   expand_limits(y=140)+
   guides(fill=guide_legend(nrow =1,byrow=TRUE))+
-  theme_nir()+
+  theme_irpp()+
   labs_nir(graph_title = "Emissions from Oil and Gas Production and Processing by Province")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'))
 nir_oil_prov
@@ -585,7 +561,7 @@ nir_oil_ab<-
   scale_y_continuous(breaks=pretty_breaks(), expand = c(0,0))+
   expand_limits(y=140)+
   guides(fill=guide_legend(nrow =1,byrow=TRUE))+
-  theme_nir()+
+  theme_irpp()+
   labs_nir(graph_title = "Emissions from Oil and Gas Production and Processing in Alberta")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'))
 nir_oil_ab
@@ -606,7 +582,11 @@ large_sec<-NIR_data %>% filter(sector %in% main_sectors,sector!="National Invent
 
 build_proj_data<-function(){
 
-#file_loc<-"http://data.ec.gc.ca/data/substances/monitor/canada-s-greenhouse-gas-emissions-projections/Current-Projections-Actuelles/GHG-GES/detailed_GHG_emissions_GES_detaillees.csv"
+  #file_loc<-"https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmonitor%2Fcanada-s-greenhouse-gas-emissions-projections%2FCurrent-Projections-Actuelles%2FA-GHG-Emissions%2Fdetailed_ghg_pub_conf_Long.csv"
+  #download.file(file_loc,destfile="data/ec_projections_2026.csv",mode = "wb")
+  
+  
+  #file_loc<-"http://data.ec.gc.ca/data/substances/monitor/canada-s-greenhouse-gas-emissions-projections/Current-Projections-Actuelles/GHG-GES/detailed_GHG_emissions_GES_detaillees.csv"
 #download.file(file_loc,destfile="data/ec_projections_2023.csv",mode = "wb")
 
 
@@ -628,6 +608,24 @@ build_proj_data<-function(){
 
 #file_loc<-"https://data-donnees.az.ec.gc.ca/api/file?path=%2Fsubstances%2Fmonitor%2Fcanada-s-greenhouse-gas-emissions-projections%2FCurrent-Projections-Actuelles%2FA-GHG-Emissions%2Fdetailed_ghg_pub_conf_Long.csv"
 #download.file(file_loc,destfile="data/ec_projections_2025.csv",mode = "wb")
+  
+  #End 2026 Projections Data
+  proj_data_2026<-read.csv("data/ec_projections_2026.csv",skip = 0,na = "-",fileEncoding = "Latin1", check.names = F) %>% 
+    clean_names()%>%#select(-c(2,4,6,8,10,12,14,28)) %>%
+    #pivot_longer(-c(1:7),names_to = "year",values_to = "emissions")%>%
+    rename(scenario=i_scenario)%>%filter(scenario!="n/a")%>%
+    mutate(
+      scenario = if_else(
+        grepl("2026",scenario),
+        scenario,
+        paste0("2026 ", scenario)
+      ),
+      #scenario=gsub("National Inventory Report 2026","NIR 2026",scenario),
+      #economic_sector=gsub("Electricity and Steam","Electricity",economic_sector),
+      year=as.numeric(year),
+      emissions=as.numeric(value))%>%
+    select(region,scenario,sector=economic_sector,subsector_level_1,subsector_level_2,subsector_level_3,unit=units,year,emissions)
+  
   
   #End 2025 Projections Data
   proj_data_2025<-read.csv("data/ec_projections_2025.csv",skip = 0,na = "-",fileEncoding = "Latin1", check.names = F) %>% 
@@ -734,9 +732,9 @@ proj_data_2019<-
 names(proj_data_2019)<-c("region","scenario","sector","subsector_level_1","subsector_level_2","subsector_level_3","unit","year","emissions")
 
 
-proj_data<-proj_data_2025 %>% bind_rows(proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)
+proj_data<-proj_data_2026 %>% bind_rows(proj_data_2025,proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)
 
-proj_data_natl<<-proj_data_2025 %>% bind_rows(proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)%>%
+proj_data_natl<<-proj_data_2026 %>% bind_rows(proj_data_2025,proj_data_2024,proj_data_2023_new,proj_data_2023,proj_data_2022,proj_data_2020,proj_data_2019,proj_data_2018)%>%
   filter(region=="Canada",grepl("otal",sector))%>%
   mutate(prov=as.factor(region))%>%
   filter(!grepl("NIR",scenario))%>%
@@ -781,7 +779,7 @@ proj_data<-proj_data%>%
   filter(!grepl("NIR",scenario))%>%
   filter(!grepl("Total",sector))%>%
   filter(!grepl("NBCS",sector))%>%
-  bind_rows(NIR_data %>%
+  bind_rows(new_nir%>% mutate(year=as.numeric(year))%>%
     filter(sector %in% main_sectors)%>%
     mutate(sector=fct_other(sector,
     keep=c("Agriculture","Buildings","Electricity","Heavy Industry","Oil and Gas","Transportation"),                        
@@ -846,11 +844,11 @@ get_pop_proj<-function(){
  #get_pop_proj()
  load(file="pop_proj.Rdata")
  pop_merge<-pop_data%>%select(year=year,prov=code,pop=prov_pop) %>%
- bind_rows(pop_proj%>%filter(year<=2035,year>2025))%>%mutate(year=as.numeric(year))
+ bind_rows(pop_proj%>%filter(year<=2050,year>2026))%>%mutate(year=as.numeric(year))
 
  alloc<-proj_data%>% left_join(pop_merge)%>%
-  filter(scenario %in% c("NIR 2026","2025 With Measures Scenario"))%>%
-  filter(((scenario=="NIR 2026")& (year<=2026))|((scenario=="2025 With Measures Scenario")& (year>2026)))
+  filter(scenario %in% c("NIR 2026","2026 With Measures Scenario"))%>%
+  filter(((scenario=="NIR 2026")& (year<=2026))|((scenario=="2026 With Measures Scenario")& (year>2026)))
 
 
 
@@ -896,11 +894,13 @@ proj_data<-proj_data %>%#filter(prov!="TERR")%>%
 proj_data
 }
 
-proj_data<-build_proj_data()
+#proj_data<-build_proj_data()
 
 #save(proj_data,file = "data/proj_data.Rdata")
-#load(file = "data/proj_data.Rdata")
+#save(proj_data_natl,file = "data/proj_data_natl.Rdata")
 
+load(file = "data/proj_data.Rdata")
+load(file = "data/proj_data_natl.Rdata")
 inventory_totals<-
   proj_data %>%
   filter(scenario=="NIR 2026")%>%
@@ -921,7 +921,7 @@ proj_graph<-function(){
 }
 
 inv_subtitle<-paste("2026 National Inventory (1990-2024)",sep="")
-proj_subtitle<-paste(inv_subtitle," emissions and 2025 With Measures Scenario projections (2024-2035, lighter fill)",sep="")
+proj_subtitle<-paste(inv_subtitle," emissions and 2026 With Measures Scenario projections (2025-2035, lighter fill)",sep="")
 proj_caption<-"Source: Environment and Climate Change Canada. Graph by @andrew_leach."
 proj_plain<- labs(x=NULL,y=expression('Annual Emissions  '*'(MtCO'[2]*'e)'),
                  #title="Canadian GHG Emissions by Province",
@@ -941,7 +941,7 @@ proj_labs<-function(title="Canadian GHG Emissions by Province",subtitle=proj_sub
 
 
 inventory="NIR 2026"
-project_case<-"2025 With Measures Scenario"
+project_case<-"2026 With Measures Scenario"
 nir_year<-2024
 
 
@@ -990,19 +990,19 @@ prov_plot+
   geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
                         filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
                       aes(year,emissions,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
-  geom_segment(data=inventory_totals %>% filter(year==nir_year),
-  aes(x=nir_year,xend=nir_year,y=0,yend=total_ghgs,lty="Transition to projections"))+
-  proj_labs(title="Canadian GHG Emissions and Projections by Province")+
+  geom_vline(data = data.frame(nir_year = nir_year),
+             aes(xintercept = nir_year, lty = "Transition to projections"))+
+proj_labs(title="Canadian GHG Emissions and Projections by Province")+
   scale_linetype_manual("",values="22")
-ggsave("images/inventory_proj.png",dpi = 300,width=11, height=6,bg="white")
+ggsave("images/inventory_proj.png",dpi = 300,width=12.5, height=6,bg="white")
 
 
 prov_plot+
   geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
               filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
             aes(year,emissions,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
-  geom_segment(data=inventory_totals %>% filter(year==nir_year),
-               aes(x=nir_year,xend=nir_year,y=0,yend=total_ghgs,lty="Transition to projections"))+
+  geom_vline(data = data.frame(nir_year = nir_year),
+             aes(xintercept = nir_year, lty = "Transition to projections"))+
   labs(title = NULL,subtitle = NULL,caption = NULL)+
   scale_linetype_manual("",values="22")
 ggsave("images/inventory_proj_plain.png",dpi = 300,width=11, height=6,bg="white")
@@ -1076,8 +1076,8 @@ ggsave("images/inventory_prov_pc.png",dpi = 220,width=14, height=7,bg="white")
 pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
                       filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
                     aes(year,emissions/pop*10^6,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
-  geom_segment(data=inventory_totals %>% filter(year==nir_year),
-               aes(x=nir_year,xend=nir_year,y=0,yend=per_cap,lty="Transition to projections"),linewidth = 1.5)+
+  geom_vline(data = data.frame(nir_year = nir_year),
+             aes(xintercept = nir_year, lty = "Transition to projections"))+
     proj_labs(subtitle=paste(proj_subtitle," per capita (StatCan population estimates)", sep=""),
             title="Canadian GHG Emissions Per Capita by Province",
             NULL)+
@@ -1091,8 +1091,8 @@ ggsave("images/inventory_proj_pc.png",dpi = 300,width=14, height=7,bg="white")
 pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
                          filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
                        aes(year,emissions/pop*10^6,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
-  geom_segment(data=inventory_totals %>% filter(year==nir_year),
-               aes(x=nir_year,xend=nir_year,y=0,yend=per_cap,lty="Transition to projections"),linewidth = 1.5)+
+  geom_vline(data = data.frame(nir_year = nir_year),
+             aes(xintercept = nir_year, lty = "Transition to projections"))+
   proj_labs(subtitle=paste(proj_subtitle," per capita (StatCan population estimates)", sep=""),
             title="Canadian GHG Emissions Per Capita by Province",
             NULL)+
@@ -1107,8 +1107,8 @@ ggsave("images/inventory_proj_pc_larose.png",dpi = 300,width=14, height=7,bg="wh
 pc_prov_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
                          filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
                        aes(year,emissions/pop*10^6,fill=sector),color="black",position = "stack",size=0.1,alpha=.4)+
-  geom_segment(data=inventory_totals %>% filter(year==nir_year),
-               aes(x=nir_year,xend=nir_year,y=0,yend=per_cap,lty="Transition to projections"),linewidth = 1.25)+
+  geom_vline(data = data.frame(nir_year = nir_year),
+             aes(xintercept = nir_year, lty = "Transition to projections"))+
   proj_labs(subtitle=paste(proj_subtitle," per capita (StatCan population estimates)", sep=""),
             title="Canadian GHG Emissions Per Capita by Province",
             NULL)+
@@ -1169,8 +1169,8 @@ sector_proj<-
   sector_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
             filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
           aes(year,emissions,fill=prov),color="black",position = "stack",size=0.1,alpha=.5)+
-  geom_segment(data=sector_totals %>% filter(year==nir_year),
-               aes(x=nir_year,xend=nir_year,y=0,yend=total_ghgs,lty="Transition to projections"))+
+  geom_vline(data = data.frame(nir_year = nir_year),
+             aes(xintercept = nir_year, lty = "Transition to projections"))+
   #proj_labs(title = "Canadian GHG Emissions and Projections By Sector and Province")
   NULL
 sector_proj
@@ -1180,8 +1180,8 @@ sector_proj<-
   sector_plot+geom_area(data = proj_data %>% filter(scenario%in% c(inventory,project_case) & prov !="Canada" )%>%
                           filter((scenario==project_case & year>nir_year)|(scenario==inventory & year<=nir_year)),
                         aes(year,emissions,fill=prov),color="black",position = "stack",size=0.1,alpha=.5)+
-  geom_segment(data=sector_totals %>% filter(year==nir_year),
-               aes(x=nir_year,xend=nir_year,y=0,yend=total_ghgs,lty="Transition to projections"))+
+  geom_vline(data = data.frame(nir_year = nir_year),
+             aes(xintercept = nir_year, lty = "Transition to projections"))+
   proj_labs(title = "Canadian GHG Emissions and Projections By Sector and Province")
   NULL
 sector_proj
@@ -1257,22 +1257,45 @@ prov_proj_graph(proj_data,prov_name="Quebec",prov_sent = "QC",file_sent = "image
 prov_proj_graph(proj_data,prov_name="British Columbia",prov_sent = "BC",file_sent = "images/BC_proj.png")
 
 
-ggplot(filter(proj_data,emissions>0 & scenario%in% c("NIR 2024", "2024 Reference Case","2024 Additional Measures Scenario") & prov !="Canada" & sector=="Oil and Gas")%>%
+ggplot(filter(proj_data,emissions>0 & scenario%in% c("NIR 2026",
+                                                     #"2026 With Additional Measures Scenario",                          
+                                                     "2026 With Measures Scenario",                                     
+                                                     #"2025 With Additional Measures Scenario",                          
+                                                     "2025 With Measures Scenario",
+                                                     "2018 Reference Case",                                                 
+                                                     "2019 Reference Case",                                                 
+                                                     "2020 Reference Case",                                                 
+                                                     "2021 Reference Case",                                                 
+                                                     "2022 Reference Case",                                                 
+                                                     "2023 Reference Case",                                                 
+                                                     "2024 Reference Case" )&
+                                                     
+                                                     #"2025 Fast GDP and Population Growth",                             
+                                                     #"2025 Fast GDP and Population Growth, and High Oil and Gas Prices",
+                                                     #"2025 High Oil and Gas Prices",                                    
+                                                     #"2025 High Oil and Gas Tariff",                                    
+                                                     #"2025 Low Oil and Gas Prices",                                     
+                                                     #"2025 Low Oil and Gas Tariff",                                     
+                                                     #"2025 Slow GDP and Population Growth",                             
+                                                     #"2025 Slow GDP and Population Growth, and Low Oil and Gas Prices" ) & 
+                prov =="Canada" & sector=="Oil and Gas")%>%
        mutate(scenario=as_factor(scenario),
               scenario=fct_rev(scenario))
        )+
-  geom_line(aes(year,emissions,group=scenario,color=scenario,lty=scenario),linewidth=1.05)+
+  geom_line(aes(year,emissions,group=scenario,color=scenario),linewidth=1.05)+
   #geom_line(data=filter(proj_data,emissions>0 & scenario%in% c("NIR 2023", "2023 Reference Case") & prov !="Canada" & year<=2018 & sector=="Oil and Gas"),
   #          aes(year,emissions,fill=prov),color="black",position = "stack",size=0.1,alpha=.8)+
   #geom_line(data=filter(proj_data,emissions>0 & scenario%in% c("NIR 2023", "2023 Additional Measures Scenario") & prov !="Canada" & year>2021 & sector=="Oil and Gas"),
   #          aes(year,emissions,fill=prov),color="black",position = "stack",size=0.1,alpha=.6)+
     #geom_line(aes(year,net_30_2005,colour=str_wrap("30% below 2005 sector GHGs",width = 20)),linetype=1,size=1.05)+
-  facet_wrap( ~ prov,nrow = 1)+
-  scale_x_continuous(breaks=pretty_breaks())+
-  scale_colour_manual("",values=c("black","black","darkgreen"),guide = "legend")+
-  scale_linetype_manual("",values=c("solid","21","21"),guide = "legend")+
-  #guides(fill=guide_legend(nrow =1,byrow=FALSE),color=guide_legend(nrow =1,byrow=FALSE))+
-  proj_graph()+
+  #facet_wrap( ~ prov,nrow = 1)+
+  scale_x_continuous(breaks=pretty_breaks(),expand=c(0,0))+
+  scale_y_continuous(breaks=pretty_breaks(),expand=c(0,0))+
+  expand_limits(y=0)+
+  scale_colour_manual("",values=c("black","black",colors_tableau10()),guide = "legend")+
+  #scale_linetype_manual("",values=c("solid","21","21"),guide = "legend")+
+  guides(color=guide_legend(nrow =3))+
+  theme_irpp(base_size = 18)+
   theme(legend.position = "bottom",legend.direction = "horizontal", legend.box = "horizontal", 
         legend.key.width = unit(.89, 'cm'), #change legend key width
         )+
@@ -1280,7 +1303,7 @@ ggplot(filter(proj_data,emissions>0 & scenario%in% c("NIR 2024", "2024 Reference
        title="Canadian GHG Emissions from Oil and Gas",
        #subtitle=paste("National Inventory (1990-2021) levels and 2023 projections (2021-2030)",sep=""),
        caption=str_wrap("Source: Environment and Climate Change Canada. Graph by @andrew_leach.",width = 180))
-ggsave("images/oil_gas_proj_prov.png",dpi = 300,width=14, height=7,bg="white")
+ggsave("images/oil_gas_proj_prov.png",dpi = 300,width=15, height=7,bg="white")
 
 
 
@@ -1322,6 +1345,12 @@ ggplot()+
        subtitle=paste("National Inventory (1990-2024) levels and 2025 With Measures Case projections (2025-2035, lighter fill)",sep=""),
        caption=str_wrap("Source: Environment and Climate Change Canada. Graph by @andrew_leach.",width = 180))
 ggsave("images/power_proj_prov.png",dpi = 300,width=14, height=7,bg="white")
+
+
+# oil and gas projections
+
+
+
 
 
 #emissions and targets graphs
@@ -1496,8 +1525,6 @@ targets_graph<-
   ggplot()+
   geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026")),aes(year,emissions),color="black",lty="solid",size=1.45)+
   
-  
-  
   #scale_linetype_manual("",values=c("solid","31"))+
   geom_point(data=targets,aes(year,target),size=5,colour=palette[9])+
   geom_point(aes(2000,588.6),size=5,colour=palette[9])+ #rio target
@@ -1510,14 +1537,14 @@ targets_graph<-
   #kyoto
   #geom_point(aes(2010,565),size=5,colour=palette[9])+ #kyoto target
   geom_errorbarh(aes(xmin=2008,y=588.6*.94,xmax=2012),height=34,size=2,colour=palette[9])+
-  annotate("text",x=2007,y=588.6*.94,label="Kyoto Target (6% below 1990 levels, 2008-12)",
-           colour=palette[9],fontface="bold",hjust=1)+
+  annotate("text",x=2004,y=535,label="Kyoto Target\n(6% below 1990 levels, 2008-12)",
+           colour=palette[9],fontface="bold",hjust=0.5)+
   #copenhagen
-  annotate("text",x=2013.8,y=732.218*.82,label="Copenhagen Target\n(17% below 2005 levels by 2020)",
-           colour=palette[9],fontface="bold",vjust=0)+
+  annotate("text",x=2014,y=600,label="Copenhagen Target\n(17% below 2005 levels by 2020)",
+           colour=palette[9],fontface="bold",vjust=0.5)+
   #paris
-  annotate("text",x=2030,y=732.218*.7,label="Paris Target (30% below 2005 levels by 2030)",
-           colour=palette[9],fontface="bold",hjust=1.05)+
+  annotate("text",x=2026,y=500,label="Paris Target\n(30% below 2005 levels by 2030)",
+           colour=palette[9],fontface="bold",hjust=0.5)+
   #glasgow
   #geom_point(aes(2030,423),size=5,colour=palette[9])+ #glasgow target
   geom_errorbar(aes(x=2030,ymax=732.218*.6,ymin=732.218*.55),width=1,size=2,colour=palette[9])+
@@ -1525,26 +1552,26 @@ targets_graph<-
            colour=palette[9],fontface="bold",hjust=1)+
   #2025 NDC
   geom_errorbar(aes(x=2035,ymax=732.218*.55,ymin=732.218*.5),width=1,size=2,colour=palette[9])+
-  annotate("text",x=2034,y=732.218*.525,label="2025 NDC Target (45-50% below 2005 levels by 2035)",
+  annotate("text",x=2033,y=732.218*.525,label="2025 NDC Target (45-50% below 2005 levels by 2035)",
            colour=palette[9],fontface="bold",hjust=1)+
   
   #2050
-  annotate("text",x=2049.5,y=-12,label="2050 Net Zero Goal",
-           colour=palette[9],fontface="bold",hjust=1)+
+  annotate("text",x=2050.5,y=0,label="2050 Net Zero Goal", colour=palette[9],fontface="bold",hjust=0,vjust=-0.50)+
   
   geom_hline(yintercept=0,size=1)+
   scale_y_continuous(expand = c(0,0),breaks=pretty_breaks(10))+expand_limits(y=c(0,850))+
   scale_x_continuous(limit=c(1990,2052),breaks=seq(1990,2055,10),expand = c(0,0))+
-  tombe_theme()+theme(legend.position = "none")+
-  
+  theme_irpp(base_size = 13)+
+  theme(legend.position = "none")+
   labs(x="",y=expression('Annual Emissions '*'(MtCO'[2]*'e)'),
        )+
-  coord_cartesian(clip = 'off')
+  coord_cartesian(clip = 'off')+
+  theme(plot.margin = margin(r=110,l=5))
 
 targets_graph+ 
   labs(title="Canada's GHG Emissions, Projections and Future Targets",
        subtitle="Source: Environment and Climate Change Canada Emissions Inventory (2026) and Projections (2025).")
-ggsave("images/emissions_and_targets_simple.png",bg="white",dpi=300,width=15,height=7)
+ggsave("images/emissions_and_targets_simple.png",bg="white",dpi=300,width=12,height=7)
 
 
 
@@ -1656,6 +1683,133 @@ ggsave("images/emissions_and_targets_larose.png",bg="white",dpi=300,width=13,hei
 
 
 
+# Get CER Projections
+
+if(!file.exists("cer_2026_ghgs.csv"))
+  download.file("https://www.cer-rec.gc.ca/open/energy/energyfutures2026/greenhouse-gas-emissions-2026.csv",destfile = "cer_2026_ghgs.csv", mode="wb")
+cer_ghgs<-read_csv("cer_2026_ghgs.csv")%>%clean_names()%>%rename("sector"=variable,"emissions"=value)
+
+if(!file.exists("cer_2023_ghgs.csv"))
+  download.file("https://www.cer-rec.gc.ca/open/energy/energyfutures2023/greenhouse-gas-emissions-2023.csv",destfile = "cer_2023_ghgs.csv", mode="wb")
+cer_ghgs_2023<-read_csv("cer_2023_ghgs.csv")%>%clean_names()%>%rename("sector"=variable,"emissions"=value)%>%
+  select(-1)
+
+
+colours_larose_reply<-c(oiler_copper,"#C28E0E",oiler_blue, "#008B8B", "#8C2D2D")
+targets_graph+ 
+  geom_line(data=cer_ghgs%>%filter(sector=="Total",!grepl("Scenario",scenario),year>=2024),
+            aes(year,emissions,colour=paste("CER 2026",scenario)),lty="21",size=1.45)+
+  #scale_colour_manual(values=c(oiler_copper,oiler_blue))+
+  #annotate("text",x=2040,y=300,label="2026 CER Canada Net-zero",color=oiler_copper,fontface="bold",hjust=0)+
+  #annotate("text",x=2050,y=546,label="2026 CER Current Measures",color=oiler_blue,fontface="bold",hjust=0)+
+  #ggplot()+
+  geom_line(data=cer_ghgs_2023%>%filter(sector=="Total",scenario %in% c("Canada Net-zero","Global Net-zero","Current Measures"),year>=2022),
+            aes(year,emissions,colour=paste("CER 2023",scenario)),lty="21",size=1.45)+
+  scale_colour_manual(values=colours_larose_reply)+
+  annotate("text",x=2040,y=300,label="2026 CER Canada Net-zero",color=colours_larose_reply[4],fontface="bold",hjust=0)+
+  annotate("text",x=2050,y=546,label="2026 CER Current Measures",color=colours_larose_reply[5],fontface="bold",hjust=0)+
+  annotate("text",x=2050,y=570,label="2023 CER Current Measures",color=colours_larose_reply[2],fontface="bold",hjust=0)+
+  annotate("text",x=2046,y=62,label="2023 CER Canada Net-zero",color=colours_larose_reply[1],fontface="bold",hjust=1)+
+  annotate("text",x=2048,y=20,label="2023 CER Global Net-zero",color=colours_larose_reply[3],fontface="bold",hjust=1)+
+  
+ geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
+                        sector=="Total (excluding LULUCF accounting contribution)"
+  ),aes(year,emissions),color="black",lty="11",size=1.45)+
+  
+  annotate("text",x=2035.2,y=606,label="2025 ECCC With Measures",color="black",fontface="bold",hjust=0)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
+                        sector=="Total (including LULUCF accounting contribution and NBCS/Ag Measures, excluding WCI Credits)"
+  ),aes(year,emissions),color="darkgreen",lty="21",size=1.45)+
+  annotate("text",x=2035.2,y=513,label="2025 ECCC Additional Measures (incl. credits)",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  #theme_irpp(base_size = 14)+
+  #coord_cartesian(clip = 'off')+
+  theme(plot.margin = margin(r=155),
+        axis.title.y = element_text(
+          margin = margin(t = 0, r = 10, b = 0, l = 5)
+        ))
+ggsave("images/emissions_and_targets_larose_reply.png",bg="white",dpi=300,width=12.5,height=8)
+
+write_csv(cdn_data,file = "cdn_ghg_proj.csv")
+
+
+
+if(!file.exists("cer_2026_ghgs.csv"))
+  download.file("https://www.cer-rec.gc.ca/open/energy/energyfutures2026/greenhouse-gas-emissions-2026.csv",destfile = "cer_2026_ghgs.csv", mode="wb")
+cer_ghgs<-read_csv("cer_2026_ghgs.csv")%>%clean_names()%>%rename("sector"=variable,"emissions"=value)
+
+if(!file.exists("cer_2023_ghgs.csv"))
+  download.file("https://www.cer-rec.gc.ca/open/energy/energyfutures2023/greenhouse-gas-emissions-2023.csv",destfile = "cer_2023_ghgs.csv", mode="wb")
+cer_ghgs_2023<-read_csv("cer_2023_ghgs.csv")%>%clean_names()%>%rename("sector"=variable,"emissions"=value)%>%
+  select(-1)
+
+
+cdn_data<-read_csv("cdn_ghg_proj.csv")
+
+colours_larose_reply<-c(oiler_copper,"#C28E0E",oiler_blue, "#008B8B", "#8C2D2D","black")
+#targets_graph+
+ggplot()+
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026")),aes(year,emissions),color="black",lty="solid",size=1.45)+
+  annotate("text",x=1990+(2019-1990)/2,y=790,label="National Inventory Emissions (1990-2024)",
+           color="black",fontface="bold",hjust=0.5)+
+  
+  expand_limits(y=900)+
+  geom_line(
+    data = tibble(
+      year = c(2022, 2050),
+      ghgs = c(696, 893)
+    ),
+    aes(x = year, y = ghgs, colour = "Jacobson"),
+    linetype = "21",
+    linewidth = 1.45
+  )+
+  geom_point(aes(x=2050,y=893,colour="Jacobson"),size=4)+
+  annotate("text",x=2050,y=893,label="Jacobson BAU 2050",color=colours_larose_reply[3],fontface="bold",hjust=-.1)+
+  
+  geom_line(data=cer_ghgs%>%filter(sector=="Total",!grepl("Scenario",scenario),year>=2024),
+            aes(year,emissions,colour=paste("CER 2026",scenario)),lty="21",size=1.45)+
+  #scale_colour_manual(values=c(oiler_copper,oiler_blue))+
+  #annotate("text",x=2040,y=300,label="2026 CER Canada Net-zero",color=oiler_copper,fontface="bold",hjust=0)+
+  #annotate("text",x=2050,y=546,label="2026 CER Current Measures",color=oiler_blue,fontface="bold",hjust=0)+
+  #ggplot()+
+  #geom_line(data=cer_ghgs_2023%>%filter(sector=="Total",scenario %in% c("Canada Net-zero","Global Net-zero","Current Measures"),year>=2022),
+  #          aes(year,emissions,colour=paste("CER 2023",scenario)),lty="21",size=1.45)+
+  scale_colour_manual("",values=colours_larose_reply)+
+  annotate("text",x=2040,y=300,label="2026 CER Canada Net-zero",color=colours_larose_reply[1],fontface="bold",hjust=0)+
+  annotate("text",x=2050,y=546,label="2026 CER Current Measures",color=colours_larose_reply[2],fontface="bold",hjust=0)+
+  #annotate("text",x=2050,y=570,label="2023 CER Current Measures",color=colours_larose_reply[2],fontface="bold",hjust=0)+
+  #annotate("text",x=2046,y=62,label="2023 CER Canada Net-zero",color=colours_larose_reply[1],fontface="bold",hjust=1)+
+  #annotate("text",x=2048,y=20,label="2023 CER Global Net-zero",color=colours_larose_reply[3],fontface="bold",hjust=1)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("NIR 2026","2025 With Measures Scenario"),
+                        sector=="Total (excluding LULUCF accounting contribution)"
+  ),aes(year,emissions),color="black",lty="11",size=1.45)+
+  
+  annotate("text",x=2035.2,y=606,label="2025 ECCC With Measures",color="black",fontface="bold",hjust=0)+
+  
+  geom_line(data=filter(cdn_data,scenario %in% c("2025 With Additional Measures Scenario"),
+                        sector=="Total (including LULUCF accounting contribution and NBCS/Ag Measures, excluding WCI Credits)"
+  ),aes(year,emissions),color="darkgreen",lty="21",size=1.45)+
+  annotate("text",x=2035.2,y=513,label="2025 ECCC Additional Measures (incl. credits)",color="darkgreen",fontface="bold",hjust=0,vjust=0.5)+
+  #2050
+  annotate("text",x=2050.5,y=0,label="2050 Net Zero Goal", colour=colours_larose_reply[6],fontface="bold",hjust=0,vjust=-0.50)+
+  geom_point(aes(x=2050,y=0),colour=colours_larose_reply[6],size=4)+
+  
+  geom_hline(yintercept=0,size=1)+
+  scale_y_continuous(expand = c(0,0),breaks=pretty_breaks(10))+expand_limits(y=c(0,850))+
+  scale_x_continuous(limit=c(1990,2052),breaks=seq(1990,2055,10),expand = c(0,0))+
+  theme_irpp(base_size = 16)+
+  theme(legend.position = "none")+
+  labs(x="",y=expression('Annual Emissions '*'(MtCO'[2]*'e)'),
+  )+
+  coord_cartesian(clip = 'off')+
+  theme(plot.margin = margin(r=110,l=5))+
+  theme(plot.margin = margin(r=195,t=10,l=10,b=10),
+        axis.title.y = element_text(
+          margin = margin(t = 10, r = 10, b = 0, l = 5)
+        ))
+ggsave("images/emissions_and_targets_larose_reply.png",bg="white",dpi=300,width=14,height=6)
+
 
 #NIR but with IPCC Sectors
 
@@ -1747,7 +1901,7 @@ ggplot(ipcc_natl)+
   scale_x_continuous(breaks=pretty_breaks(n=16), expand = c(0,0))+
   scale_y_continuous(breaks=pretty_breaks(n=10), expand = c(0,0))+
   guides(fill=guide_legend(nrow =1,byrow=FALSE),color=guide_legend(nrow =1,byrow=FALSE))+
-  #theme_nir()+
+  #theme_irpp()+
   theme_irpp()+
   #labs_nir("Canadian GHG Emissions","1990-2024")+
   labs(x=NULL,y=expression('Annual GHG Emissions  '*'(Mt CO'[2]*'e)'),
